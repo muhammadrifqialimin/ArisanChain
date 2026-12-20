@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup ArisanChain</title>
+<style>
+  /* Token desain. Nanti dipindahkan ke tailwind.config.js di Tahap 5.1 */
+  :root {
+    --bg: #f7f4ee;          /* latar halaman, krem kertas pucat */
+    --card: #fdfbf7;        /* kartu */
+    --raised: #efe9df;      /* input, baris aktif */
+    --line: rgba(31, 27, 22, 0.08);
+    --line-strong: rgba(31, 27, 22, 0.14);
+    --text: #1f1b16;
+    --text-2: #5e554a;
+    --text-3: #7b7266;
+    --accent: #b4532a;      /* merah bata, warna cap "lunas" */
+    --accent-soft: #f6e6dc;
+    --pos: #16a34a;
+    --neg: #dc2626;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e4da; color: var(--text); font: 400 14px/20px var(--sans); }
+  .num, .mono { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--mono); font-size: 12px; line-height: 16px; }
+
+  /* Bingkai presentasi (di luar layar aplikasi) */
+  .doc { max-width: 1280px; margin: 0 auto; padding: 48px 32px 96px; }
+  .doc-head { margin-bottom: 40px; }
+  .doc-head h1 { font-size: 28px; line-height: 36px; font-weight: 500; margin: 0 0 8px; }
+  .doc-head p { margin: 0; color: var(--text-2); max-width: 40rem; }
+  .frame-label { display: flex; align-items: baseline; gap: 12px; margin: 64px 0 12px; }
+  .frame-label h2 { font-size: 18px; line-height: 24px; font-weight: 500; margin: 0; }
+  .frame-label .mono { color: var(--text-3); }
+  .frame-notes { margin: 12px 0 0; padding: 0 0 0 20px; color: var(--text-2); font-size: 13px; }
+  .frame-notes li { margin-bottom: 4px; }
+
+  .window { background: var(--bg); border: 1px solid var(--line-strong); border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
+  .window-bar { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 16px; background: var(--raised); border-bottom: 1px solid var(--line); }
+  .window-bar .dots { display: flex; gap: 8px; }
+  .window-bar .dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--line-strong); }
+  .window-bar .url { flex: 1; max-width: 360px; height: 24px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; background: var(--card); color: var(--text-3); }
+
+  /* Layar aplikasi */
+  .nav { display: flex; align-items: center; gap: 24px; height: 60px; padding: 0 32px; border-bottom: 1px solid var(--line); }
+  .logo { font-size: 17px; font-weight: 600; letter-spacing: 0; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+  .logo-mark { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--accent); position: relative; }
+  .logo-mark::after { content: ""; position: absolute; inset: 3px; border-radius: 2px; background: var(--accent); }
+  .nav a { color: var(--text-2); text-decoration: none; }
+  .nav a.on { color: var(--text); font-weight: 500; }
+  .wallet { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); }
+  .wallet .bal { color: var(--text-3); }
+  .page { padding: 40px 32px 48px; }
+  .page-title { font-size: 28px; line-height: 32px; font-weight: 500; margin: 0 0 4px; }
+  .page-sub { color: var(--text-2); margin: 0; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 8px; font: 500 14px/20px var(--sans); border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 120ms var(--ease); }
+  .btn:active { transform: scale(0.98); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn-primary { background: var(--text); color: #fdfbf7; }
+  .btn-primary:hover { background: #3a332b; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { background: #9c4622; }
+  .btn-secondary { background: var(--card); color: var(--text); border-color: var(--line-strong); }
+  .btn-secondary:hover { background: var(--raised); }
+  .btn-lg { height: 44px; padding: 0 20px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .muted { color: var(--text-3); }
+  .sec { color: var(--text-2); }
+  .tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; background: var(--raised); color: var(--text-2); }
+  .tag .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--text-3); }
+  .tag.open .dot { background: var(--accent); }
+  .tag.active .dot { background: var(--pos); }
+  .proof { color: var(--text-3); font-family: var(--mono); font-size: 12px; }
+  .proof::before { content: "blok #"; }
+  svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 400; color: var(--text-3); font-size: 13px; padding: 0 12px 8px; border-bottom: 1px solid var(--line-strong); }
+  td { padding: 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td.r, th.r { text-align: right; }
+  .you { color: var(--text-3); margin-left: 8px; }
+  .yes { color: var(--text); }
+  .no { color: var(--text-3); }
+
+  .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+  .field label { font-weight: 500; }
+  .field .hint { color: var(--text-3); font-size: 13px; }
+  .input { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 8px; background: var(--card); border: 1px solid var(--line-strong); }
+  .input .unit { margin-left: auto; color: var(--text-3); }
+
+  /* Beranda */
+  .hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; padding: 64px 32px; }
+  .hero h1 { font-size: 48px; line-height: 52px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 20px; }
+  .hero p { font-size: 18px; line-height: 28px; color: var(--text-2); margin: 0 0 32px; max-width: 32rem; }
+  .hero .actions { display: flex; gap: 12px; }
+  .compare { padding: 0 32px 48px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
+  .compare h3, .steps h3 { font-size: 15px; font-weight: 500; margin: 0 0 16px; }
+  .compare td:first-child { color: var(--text-3); }
+  .steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .steps li { display: flex; gap: 12px; }
+  .steps li .mono { width: 20px; color: var(--accent); padding-top: 2px; }
+
+  /* Gulungan kocokan: momen utama */
+  .slips { display: flex; flex-direction: column; gap: 8px; }
+  .slip { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px 0 16px; border-radius: 22px; background: var(--raised); border: 1px solid var(--line); color: var(--text-3); position: relative; }
+  .slip::before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; border-radius: 1px; background: rgba(31,27,22,0.06); }
+  .slip .round { font-family: var(--mono); font-size: 12px; width: 56px; }
+  .slip.open { height: auto; flex-direction: column; align-items: stretch; gap: 8px; padding: 16px; border-radius: 12px; color: var(--text); background: #fffdf8;
+    background-image: repeating-linear-gradient(0deg, transparent 0 23px, rgba(180,83,42,0.07) 23px 24px);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 8px 24px rgba(0,0,0,0.06); }
+  .slip.open::before { display: none; }
+  .slip.open .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .stamp { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1.5px solid var(--accent); border-radius: 4px; color: var(--accent); font-size: 12px; font-weight: 600; }
+  .slip.now { background: var(--card); color: var(--text-2); border-style: dashed; border-color: var(--line-strong); }
+
+  .preview { padding: 20px; }
+  .preview-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .preview .pot { font-size: 28px; line-height: 32px; font-weight: 500; }
+
+  /* Daftar grup */
+  .toolbar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; gap: 16px; }
+  .seg { display: flex; padding: 4px; gap: 4px; border-radius: 10px; background: var(--raised); }
+  .seg span { height: 28px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; color: var(--text-2); font-size: 13px; cursor: pointer; }
+  .seg span.on { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+  .group-row td { padding: 16px 12px; vertical-align: middle; }
+  .group-name { font-weight: 500; }
+  .fill { width: 80px; height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 8px; }
+  .fill i { display: block; height: 100%; background: var(--text-2); }
+  .two-step { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .two-step .mono { color: var(--text-3); }
+
+  /* Buat grup */
+  .create { display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px; align-items: start; }
+  .summary { padding: 24px; position: sticky; top: 24px; }
+  .summary dl { margin: 16px 0 24px; display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; }
+  .summary dt { color: var(--text-2); }
+  .summary dd { margin: 0; text-align: right; }
+  .summary .total { padding-top: 12px; border-top: 1px solid var(--line); font-weight: 500; }
+
+  /* Detail grup */
+  .detail { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+  .detail-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; gap: 16px; }
+  .phase { padding: 24px; margin-bottom: 24px; }
+  .phase-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .stepper { display: flex; gap: 4px; margin-bottom: 24px; }
+  .stepper div { flex: 1; }
+  .stepper .bar { height: 4px; border-radius: 2px; background: var(--raised); margin-bottom: 8px; }
+  .stepper .done .bar { background: var(--text-2); }
+  .stepper .now .bar { background: var(--accent); }
+  .stepper .lbl { font-size: 13px; color: var(--text-3); }
+  .stepper .now .lbl { color: var(--text); font-weight: 500; }
+  .clock { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+  .clock .mono { font-size: 15px; color: var(--text); }
+  .action { padding-top: 20px; border-top: 1px solid var(--line); }
+  .action h3 { font-size: 15px; font-weight: 500; margin: 0 0 4px; }
+  .action p { margin: 0 0 16px; color: var(--text-2); max-width: 36rem; }
+  .action .btns { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .action .stepnote { color: var(--text-3); font-size: 13px; }
+  .paste { margin-top: 16px; padding: 16px; border-radius: 8px; background: var(--raised); }
+  .paste .input { margin: 8px 0 0; }
+  .states { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
+  .states button { font: 400 13px/20px var(--sans); height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-2); cursor: pointer; transition: background-color 150ms var(--ease); }
+  .states button:hover { background: rgba(255,255,255,0.4); }
+  .states button.on { background: var(--card); color: var(--text); }
+  .pot-card { padding: 20px; margin-bottom: 24px; }
+  .pot-card .pot { font-size: 32px; line-height: 36px; font-weight: 500; margin: 4px 0 8px; }
+  .side h3 { font-size: 15px; font-weight: 500; margin: 0 0 12px; }
+  .members { padding: 20px 8px 8px; }
+  .members h3 { padding: 0 12px; }
+
+  /* Riwayat */
+  .tx { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); text-decoration: none; }
+  .tx:hover { color: var(--accent); }
+  .select { width: 200px; }
+
+  @media (max-width: 860px) {
+    .doc { padding: 32px 16px 64px; }
+    .hero, .compare, .create, .detail { grid-template-columns: 1fr; }
+    .hero { padding: 40px 20px; gap: 32px; }
+    .hero h1 { font-size: 36px; line-height: 40px; }
+    .compare, .page { padding-left: 20px; padding-right: 20px; }
+    .nav { padding: 0 20px; gap: 16px; }
+    .nav a { display: none; }
+    .toolbar, .detail-head { flex-direction: column; align-items: flex-start; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+
+  <header class="doc-head">
+    <h1>Mockup ArisanChain</h1>
+    <p>Acuan tampilan untuk Tahap 5. Lima halaman sesuai bagian 9 CLAUDE.md, mengikuti keputusan Tahap 1.1 sampai 1.6. Data di dalamnya contoh dari satu grup yang sama, grup #3.</p>
+  </header>
+
+  <!-- ================= 1. BERANDA ================= -->
+  <div class="frame-label"><h2>Beranda</h2><span class="mono">/</span></div>
+  <div class="window">
+    <div class="window-bar"><div class="dots"><i></i><i></i><i></i></div><div class="url mono">localhost:5173/</div></div>
+    <nav class="nav">
+      <span class="logo"><span class="logo-mark"></span>ArisanChain</span>
+      <a href="#">Grup</a><a href="#">Buat grup</a><a href="#">Riwayat</a>
+      <a class="btn btn-primary" href="#" style="display:inline-flex;color:#fdfbf7">Hubungkan wallet</a>
+    </nav>
+
+    <section class="hero">
+      <div>
+        <h1>Arisan bersama teman, tanpa bandar yang memegang uang</h1>
+        <p>Iuran dan jaminan disimpan smart contract. Pemenang diundi bersama lewat commit-reveal dan langsung menerima pot di transaksi yang sama.</p>
+        <div class="actions">
+          <a class="btn btn-primary btn-lg" href="#">Lihat grup</a>
+          <a class="btn btn-secondary btn-lg" href="#">Buat grup</a>
+        </div>
+      </div>
+
+      <!-- Momen: pratinjau grup yang sedang berjalan -->
+      <div class="card preview">
+        <div class="preview-head">
+          <div>
+            <div class="group-name">Grup #3</div>
+            <div class="muted">3 anggota · iuran 10 CMU · ronde 2 dari 3</div>
+          </div>
+          <span class="tag active"><span class="dot"></span>Fase commit</span>
+        </div>
+        <div class="muted">Pot ronde 2</div>
+        <div class="pot num">30 CMU</div>
+        <div class="proof" style="margin:4px 0 20px">1.204</div>
+        <div class="slips">
+          <div class="slip open">
+            <div class="row"><span class="mono muted">Ronde 1</span><span class="stamp">Menang</span></div>
+            <div class="row"><span class="mono">0x12ab…9f3c</span><span class="num" style="font-weight:500">31 CMU</span></div>
+          </div>
+          <div class="slip now"><span class="round">Ronde 2</span><span>Sedang berjalan</span></div>
+          <div class="slip"><span class="round">Ronde 3</span><span>Belum dikocok</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="compare">
+      <div class="card" style="padding:20px 8px 8px">
+        <h3 style="padding:0 12px">Arisan biasa dan ArisanChain</h3>
+        <table>
+          <tr><th>Arisan biasa</th><th>ArisanChain</th></tr>
+          <tr><td>Bandar bisa kabur membawa uang</td><td>Dana dipegang smart contract, tidak ada yang bisa menariknya</td></tr>
+          <tr><td>Kocokan bisa diatur</td><td>Angka acak dibuat bersama semua anggota dan bisa diverifikasi</td></tr>
+          <tr><td>Pemenang menunggu transfer bandar</td><td>Pot dicairkan otomatis ke pemenang</td></tr>
+          <tr><td>Catatan setoran dipegang bandar</td><td>Semua setoran dan riwayat terbuka di blockchain</td></tr>
+          <tr><td>Yang sudah menang berhenti setor</td><td>Iuran yang tidak dibayar ditutup dari jaminan</td></tr>
+        </table>
+      </div>
+      <div class="card steps" style="padding:20px">
+        <h3>Satu ronde arisan</h3>
+        <ol>
+          <li><span class="mono">01</span><span>Gabung grup dengan menyetor jaminan</span></li>
+          <li><span class="mono">02</span><span>Setor iuran ronde</span></li>
+          <li><span class="mono">03</span><span>Kirim hash angka rahasia (commit)</span></li>
+          <li><span class="mono">04</span><span>Buka angka rahasia (reveal)</span></li>
+          <li><span class="mono">05</span><span>Pemenang diundi dan pot langsung cair</span></li>
+        </ol>
+      </div>
+    </section>
+  </div>
+  <ul class="frame-notes">
+    <li>Satu-satunya halaman yang bisa dibuka tanpa wallet (keputusan 1.2)</li>
+    <li>Pratinjau grup dibuat dengan komponen yang sama seperti Detail Grup, berisi data contoh</li>
+  </ul>
+
+  <!-- ================= 2. DAFTAR GRUP ================= -->
+  <div class="frame-label"><h2>Daftar grup</h2><span class="mono">/groups</span></div>
+  <div class="window">
+    <div class="window-bar"><div class="dots"><i></i><i></i><i></i></div><div class="url mono">localhost:5173/groups</div></div>
+    <nav class="nav">
+      <span class="logo"><span class="logo-mark"></span>ArisanChain</span>
+      <a class="on" href="#">Grup</a><a href="#">Buat grup</a><a href="#">Riwayat</a>
+      <span class="wallet"><span class="mono">0x45cd…1a2b</span><span class="bal num">9.960 CMU</span></span>
+    </nav>
+    <div class="page">
+      <div class="toolbar">
+        <div><h1 class="page-title">Grup arisan</h1><p class="page-sub">Gabung grup yang masih terbuka atau pantau grup yang sedang berjalan</p></div>
+        <div class="seg"><span class="on">Semua</span><span>Terbuka</span><span>Aktif</span><span>Selesai</span></div>
+      </div>
+      <div class="card" style="padding:16px 8px 8px">
+        <table>
+          <tr><th>Grup</th><th class="r">Iuran</th><th class="r">Jaminan</th><th>Anggota</th><th>Status</th><th></th></tr>
+          <tr class="group-row">
+            <td><span class="group-name">Grup #4</span><div class="muted">Ronde 2 menit per fase</div></td>
+            <td class="r num">25 CMU</td><td class="r num">50 CMU</td>
+            <td class="num"><span class="fill"><i style="width:40%"></i></span>2 / 5</td>
+            <td><span class="tag open"><span class="dot"></span>Terbuka</span></td>
+            <td class="r">
+              <span class="two-step">
+                <a class="btn btn-accent" href="#">Approve 50 CMU</a>
+                <span class="mono">Langkah 1 dari 2</span>
+              </span>
+            </td>
+          </tr>
+          <tr class="group-row">
+            <td><span class="group-name">Grup #3</span><div class="muted">Kamu anggota</div></td>
+            <td class="r num">10 CMU</td><td class="r num">20 CMU</td>
+            <td class="num"><span class="fill"><i style="width:100%"></i></span>3 / 3</td>
+            <td><span class="tag active"><span class="dot"></span>Ronde 2 dari 3</span></td>
+            <td class="r"><a class="btn btn-secondary" href="#">Buka</a></td>
+          </tr>
+          <tr class="group-row">
+            <td><span class="group-name">Grup #2</span><div class="muted">Ronde 5 menit per fase</div></td>
+            <td class="r num">5 CMU</td><td class="r num">10 CMU</td>
+            <td class="num"><span class="fill"><i style="width:100%"></i></span>4 / 4</td>
+            <td><span class="tag active"><span class="dot"></span>Ronde 4 dari 4</span></td>
+            <td class="r"><a class="btn btn-secondary" href="#">Buka</a></td>
+          </tr>
+          <tr class="group-row">
+            <td><span class="group-name">Grup #1</span><div class="muted">Selesai 3 ronde</div></td>
+            <td class="r num">10 CMU</td><td class="r num">10 CMU</td>
+            <td class="num"><span class="fill"><i style="width:100%"></i></span>3 / 3</td>
+            <td><span class="tag"><span class="dot"></span>Selesai</span></td>
+            <td class="r"><a class="btn btn-secondary" href="#">Buka</a></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <ul class="frame-notes">
+    <li>Tombol gabung hanya muncul jika allowance kurang sebagai dua langkah: Approve, lalu Gabung. Jika allowance cukup, langsung tombol Gabung</li>
+    <li>Jika jaringan salah, NetworkGuard mengganti isi halaman dengan pesan "Jaringan salah" dan tombol Ganti ke Hardhat lokal</li>
+  </ul>
+
+  <!-- ================= 3. BUAT GRUP ================= -->
+  <div class="frame-label"><h2>Buat grup</h2><span class="mono">/groups/new</span></div>
+  <div class="window">
+    <div class="window-bar"><div class="dots"><i></i><i></i><i></i></div><div class="url mono">localhost:5173/groups/new</div></div>
+    <nav class="nav">
+      <span class="logo"><span class="logo-mark"></span>ArisanChain</span>
+      <a href="#">Grup</a><a class="on" href="#">Buat grup</a><a href="#">Riwayat</a>
+      <span class="wallet"><span class="mono">0x45cd…1a2b</span><span class="bal num">9.960 CMU</span></span>
+    </nav>
+    <div class="page">
+      <h1 class="page-title">Buat grup</h1>
+      <p class="page-sub" style="margin-bottom:32px">Aturan grup tidak bisa diubah setelah dibuat. Kamu tidak otomatis menjadi anggota</p>
+      <div class="create">
+        <div>
+          <div class="field"><label>Iuran per ronde</label><div class="input num">10<span class="unit">CMU</span></div></div>
+          <div class="field"><label>Jaminan per anggota</label><div class="input num">20<span class="unit">CMU</span></div><span class="hint">Minimal sama dengan iuran. Menutup iuran anggota yang tidak setor</span></div>
+          <div class="field"><label>Jumlah anggota</label><div class="input num">3<span class="unit">orang</span></div><span class="hint">3 sampai 10 orang. Jumlah ronde sama dengan jumlah anggota</span></div>
+          <div class="field" style="margin-bottom:0">
+            <label>Durasi tiap fase</label>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+              <div><span class="hint">Setor</span><div class="input num" style="margin-top:8px">2<span class="unit">menit</span></div></div>
+              <div><span class="hint">Commit</span><div class="input num" style="margin-top:8px">2<span class="unit">menit</span></div></div>
+              <div><span class="hint">Reveal</span><div class="input num" style="margin-top:8px">2<span class="unit">menit</span></div></div>
+            </div>
+          </div>
+        </div>
+        <aside class="card summary">
+          <h3 style="font-size:15px;font-weight:500;margin:0">Ringkasan</h3>
+          <dl class="num">
+            <dt>Jaminan saat gabung</dt><dd>20 CMU</dd>
+            <dt>Iuran per ronde</dt><dd>10 CMU</dd>
+            <dt>Jumlah ronde</dt><dd>3</dd>
+            <dt>Denda tidak commit atau reveal</dt><dd>1 CMU</dd>
+            <dt>Lama satu ronde</dt><dd>6 menit</dd>
+            <dt class="total">Pot untuk pemenang</dt><dd class="total">30 CMU</dd>
+          </dl>
+          <a class="btn btn-primary btn-lg" style="width:100%" href="#">Buat grup</a>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <ul class="frame-notes">
+    <li>Pesan validasi muncul di bawah kolom yang salah, menggantikan teks petunjuk</li>
+    <li>Pot untuk pemenang = iuran × jumlah anggota, belum termasuk denda yang masuk ke pot</li>
+  </ul>
+
+  <!-- ================= 4. DETAIL GRUP ================= -->
+  <div class="frame-label"><h2>Detail grup</h2><span class="mono">/groups/:id</span></div>
+  <div class="states" role="tablist" aria-label="Pilih kondisi">
+    <button data-s="setor">Fase setor</button>
+    <button data-s="commit" class="on">Fase commit</button>
+    <button data-s="reveal">Fase reveal</button>
+    <button data-s="late">Tenggat lewat</button>
+    <button data-s="done">Grup selesai</button>
+  </div>
+  <div class="window">
+    <div class="window-bar"><div class="dots"><i></i><i></i><i></i></div><div class="url mono">localhost:5173/groups/3</div></div>
+    <nav class="nav">
+      <span class="logo"><span class="logo-mark"></span>ArisanChain</span>
+      <a href="#">Grup</a><a href="#">Buat grup</a><a href="#">Riwayat</a>
+      <span class="wallet"><span class="mono">0x45cd…1a2b</span><span class="bal num">9.960 CMU</span></span>
+    </nav>
+    <div class="page">
+      <div class="detail-head">
+        <div>
+          <h1 class="page-title">Grup #3</h1>
+          <p class="page-sub num">Iuran 10 CMU · jaminan 20 CMU · 3 anggota · dibuat oleh <span class="mono">0x9a01…77e0</span></p>
+        </div>
+        <span class="tag active" id="status-tag"><span class="dot"></span>Ronde 2 dari 3</span>
+      </div>
+
+      <div class="detail">
+        <div>
+          <section class="card phase">
+            <div class="phase-top">
+              <span style="font-weight:500" id="phase-name">Fase commit</span>
+              <span class="clock" id="clock"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Sisa waktu</span><span class="mono" id="clock-time">01:45</span></span>
+            </div>
+            <div class="stepper" id="stepper">
+              <div data-p="0"><div class="bar"></div><span class="lbl">Setor</span></div>
+              <div data-p="1"><div class="bar"></div><span class="lbl">Commit</span></div>
+              <div data-p="2"><div class="bar"></div><span class="lbl">Reveal</span></div>
+            </div>
+
+            <div class="action" data-state="setor" hidden>
+              <h3>Setor iuran ronde 2</h3>
+              <p>Setor 10 CMU sebelum tenggat. Jika tidak, iuran diambil dari jaminanmu.</p>
+              <div class="btns"><a class="btn btn-accent" href="#">Approve 10 CMU</a><span class="stepnote">Langkah 1 dari 2, lalu Setor</span></div>
+            </div>
+
+            <div class="action" data-state="commit">
+              <h3>Kirim angka rahasiamu</h3>
+              <p>Website membuat angka rahasia acak dan menyimpannya di browser ini. Yang dikirim ke blockchain hanya hash-nya. Unduh cadangannya untuk berjaga-jaga.</p>
+              <div class="btns"><a class="btn btn-accent" href="#">Commit</a><a class="btn btn-secondary" href="#"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Unduh cadangan secret</a></div>
+            </div>
+
+            <div class="action" data-state="reveal" hidden>
+              <h3>Buka angka rahasiamu</h3>
+              <p>Contract mencocokkan angka rahasia dengan hash yang kamu kirim. Setelah semua anggota reveal, pemenang langsung diundi.</p>
+              <div class="btns"><a class="btn btn-accent" href="#">Reveal</a></div>
+              <div class="paste">
+                <span class="sec">Angka rahasia tidak ditemukan di browser ini. Tempel nilai Secret dari file cadangan</span>
+                <div class="input mono">0x…</div>
+              </div>
+            </div>
+
+            <div class="action" data-state="late" hidden>
+              <h3>Tenggat fase commit sudah lewat</h3>
+              <p>Siapa saja bisa memajukan fase. Anggota yang sudah setor tapi belum commit didenda 1 CMU dari jaminannya.</p>
+              <div class="btns"><a class="btn btn-primary" href="#">Majukan fase</a></div>
+            </div>
+
+            <div class="action" data-state="done" hidden>
+              <h3>Arisan selesai</h3>
+              <p>Semua ronde sudah diundi. Sisa jaminanmu bisa ditarik kapan saja.</p>
+              <div class="btns"><a class="btn btn-accent" href="#">Tarik 19 CMU</a></div>
+            </div>
+          </section>
+
+          <section class="card members">
+            <h3>Anggota</h3>
+            <table>
+              <tr><th>Alamat</th><th>Setor</th><th>Commit</th><th class="hide-sm">Reveal</th><th class="r">Jaminan</th><th>Status</th></tr>
+              <tr><td class="mono">0x12ab…9f3c</td><td class="yes">Sudah</td><td class="yes">Sudah</td><td class="no hide-sm">–</td><td class="r num">20 CMU</td><td class="sec">Menang ronde 1</td></tr>
+              <tr><td class="mono">0x45cd…1a2b<span class="you">kamu</span></td><td class="yes">Sudah</td><td class="no">Belum</td><td class="no hide-sm">–</td><td class="r num">19 CMU</td><td class="sec">Ikut undian</td></tr>
+              <tr><td class="mono">0x78ef…3c4d</td><td class="no">Ditutup jaminan</td><td class="no">–</td><td class="no hide-sm">–</td><td class="r num">10 CMU</td><td class="sec">Ikut undian</td></tr>
+            </table>
+          </section>
+        </div>
+
+        <aside class="side">
+          <section class="card pot-card">
+            <div class="muted">Pot ronde 2</div>
+            <div class="pot num">30 CMU</div>
+            <div class="proof">1.204</div>
+          </section>
+          <h3>Kocokan</h3>
+          <div class="slips">
+            <div class="slip open">
+              <div class="row"><span class="mono muted">Ronde 1</span><span class="stamp">Menang</span></div>
+              <div class="row"><span class="mono">0x12ab…9f3c</span><span class="num" style="font-weight:500">31 CMU</span></div>
+              <div class="row"><span class="proof">1.188</span><span class="muted">termasuk denda 1 CMU</span></div>
+            </div>
+            <div class="slip now"><span class="round">Ronde 2</span><span>2 peserta undian</span></div>
+            <div class="slip"><span class="round">Ronde 3</span><span>Belum dikocok</span></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <ul class="frame-notes">
+    <li>Pilih kondisi di atas jendela untuk melihat blok aksi tiap fase. Hanya satu blok yang tampil sesuai fase dan status pengguna</li>
+    <li>Defaulter dan anggota yang iurannya ditutup jaminan tidak melihat blok aksi, hanya status di tabel</li>
+    <li>Kolom tempel secret hanya muncul jika secret tidak ada di localStorage (keputusan 1.2)</li>
+  </ul>
+
+  <!-- ================= 5. RIWAYAT ================= -->
+  <div class="frame-label"><h2>Riwayat</h2><span class="mono">/history</span></div>
+  <div class="window">
+    <div class="window-bar"><div class="dots"><i></i><i></i><i></i></div><div class="url mono">localhost:5173/history</div></div>
+    <nav class="nav">
+      <span class="logo"><span class="logo-mark"></span>ArisanChain</span>
+      <a href="#">Grup</a><a href="#">Buat grup</a><a class="on" href="#">Riwayat</a>
+      <span class="wallet"><span class="mono">0x45cd…1a2b</span><span class="bal num">9.960 CMU</span></span>
+    </nav>
+    <div class="page">
+      <div class="toolbar">
+        <div><h1 class="page-title">Riwayat</h1><p class="page-sub">Semua kejadian dibaca langsung dari event blockchain</p></div>
+        <div class="input select">Grup #3<svg class="i" viewBox="0 0 24 24" style="margin-left:auto;color:var(--text-3)"><path d="M6 9l6 6 6-6"/></svg></div>
+      </div>
+      <div class="card" style="padding:16px 8px 8px">
+        <table>
+          <tr><th>Waktu</th><th>Kejadian</th><th>Alamat</th><th class="r">Jumlah</th><th class="hide-sm">Bukti</th></tr>
+          <tr><td class="mono">10:34</td><td>Commit ronde 2</td><td class="mono">0x12ab…9f3c</td><td class="r muted">–</td><td class="hide-sm"><span class="proof">1.205</span></td></tr>
+          <tr><td class="mono">10:33</td><td>Iuran ditutup jaminan, ronde 2</td><td class="mono">0x78ef…3c4d</td><td class="r num">10 CMU</td><td class="hide-sm"><span class="proof">1.204</span></td></tr>
+          <tr><td class="mono">10:31</td><td>Setor iuran ronde 2</td><td class="mono">0x45cd…1a2b</td><td class="r num">10 CMU</td><td class="hide-sm"><span class="proof">1.199</span></td></tr>
+          <tr><td class="mono">10:26</td><td>Pemenang ronde 1</td><td class="mono">0x12ab…9f3c</td><td class="r num">31 CMU</td><td class="hide-sm"><span class="proof">1.188</span></td></tr>
+          <tr><td class="mono">10:26</td><td>Denda tidak reveal, ronde 1</td><td class="mono">0x45cd…1a2b</td><td class="r num">1 CMU</td><td class="hide-sm"><span class="proof">1.188</span></td></tr>
+          <tr><td class="mono">10:14</td><td>Grup aktif</td><td class="muted">–</td><td class="r muted">–</td><td class="hide-sm"><span class="proof">1.161</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <ul class="frame-notes">
+    <li>Kolom Bukti menampilkan nomor blok. Jika jaringan punya block explorer, nomor blok menjadi link ke explorer; di Hardhat lokal tetap teks biasa</li>
+  </ul>
+
+</div>
+
+<script>
+  // Ganti kondisi Detail Grup. Hanya untuk mockup, bukan kode aplikasi
+  var phases = {
+    setor:  { name: 'Fase setor',  p: 0, time: '01:12', clock: true },
+    commit: { name: 'Fase commit', p: 1, time: '01:45', clock: true },
+    reveal: { name: 'Fase reveal', p: 2, time: '00:58', clock: true },
+    late:   { name: 'Fase commit', p: 1, time: '00:00', clock: true },
+    done:   { name: 'Selesai',     p: 3, time: '',      clock: false }
+  };
+  document.querySelectorAll('.states button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var s = b.dataset.s, ph = phases[s];
+      document.querySelectorAll('.states button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      document.querySelectorAll('.action').forEach(function (a) { a.hidden = a.dataset.state !== s; });
+      document.getElementById('phase-name').textContent = ph.name;
+      document.getElementById('clock-time').textContent = ph.time;
+      document.getElementById('clock').style.visibility = ph.clock ? 'visible' : 'hidden';
+      document.getElementById('status-tag').lastChild.textContent = s === 'done' ? 'Selesai' : 'Ronde 2 dari 3';
+      document.querySelectorAll('#stepper > div').forEach(function (d) {
+        var i = +d.dataset.p;
+        d.className = i < ph.p ? 'done' : (i === ph.p ? 'now' : '');
+      });
+    });
+  });
+  document.querySelector('.states button.on').click();
+</script>
+</body>
+</html>

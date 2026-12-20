@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe ArisanChain</title>
+<style>
+  /* Wireframe low-fidelity: hanya abu-abu, fokus ke tata letak, bukan warna */
+  body { font-family: system-ui, sans-serif; background: #f2f2f2; color: #333; margin: 0; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .intro { color: #666; margin: 0 0 24px; font-size: 14px; }
+  .page { background: #fff; border: 2px solid #999; border-radius: 8px; max-width: 760px; margin: 0 auto 40px; }
+  .page-label { background: #ddd; padding: 6px 12px; font-size: 13px; font-weight: 600; border-bottom: 2px solid #999; }
+  .page-label code { font-weight: 400; color: #555; }
+  .nav { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px dashed #aaa; font-size: 14px; }
+  .nav .logo { font-weight: 700; margin-right: auto; }
+  .body { padding: 16px; }
+  .box { border: 1px solid #aaa; border-radius: 6px; padding: 12px; margin-bottom: 12px; }
+  .btn { display: inline-block; border: 1px solid #555; border-radius: 4px; padding: 6px 12px; font-size: 13px; background: #eee; margin: 2px 4px 2px 0; }
+  .btn.main { background: #555; color: #fff; }
+  .muted { color: #777; font-size: 13px; }
+  .note { border-left: 3px solid #999; background: #f6f6f6; padding: 6px 10px; font-size: 12px; color: #555; margin: 8px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .badge { display: inline-block; border: 1px solid #777; border-radius: 10px; padding: 1px 8px; font-size: 12px; }
+  .input { border: 1px solid #aaa; border-radius: 4px; padding: 6px 8px; color: #999; font-size: 13px; margin: 4px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+  th { background: #eee; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 160px; }
+</style>
+</head>
+<body>
+
+<h1>Wireframe ArisanChain</h1>
+<p class="intro">Tahap 1.7 · Wireframe sederhana 5 halaman (bagian 9 CLAUDE.md). Hanya tata letak, bukan desain akhir. Catatan bergaris kiri menjelaskan aturan tampilan.</p>
+
+<!-- ============ NAVBAR BERSAMA ============ -->
+<!-- Navbar sama di semua halaman, jadi ditulis ulang di tiap halaman -->
+
+<!-- ============ 1. BERANDA ============ -->
+<section class="page">
+  <div class="page-label">1. Beranda <code>/</code></div>
+  <div class="nav"><span class="logo">ArisanChain</span><span>Grup</span><span>Buat Grup</span><span>Riwayat</span><span class="btn main">Hubungkan Wallet</span></div>
+  <div class="body">
+    <div class="box" style="text-align:center">
+      <h2 style="margin:4px 0">Arisan tanpa bandar</h2>
+      <p class="muted">Dana dipegang smart contract, kocokan bisa diverifikasi, pemenang dibayar otomatis.</p>
+      <span class="btn main">Mulai Arisan</span><span class="btn">Lihat Grup</span>
+    </div>
+    <div class="box">
+      <strong>Arisan biasa vs ArisanChain</strong>
+      <table style="margin-top:8px">
+        <tr><th>Arisan biasa</th><th>ArisanChain</th></tr>
+        <tr><td>Bandar bisa kabur</td><td>Dana dipegang smart contract</td></tr>
+        <tr><td>Kocokan bisa diatur</td><td>Commit-reveal, bisa diverifikasi</td></tr>
+        <tr><td>Menunggu transfer bandar</td><td>Dicairkan otomatis</td></tr>
+        <tr><td>Catatan dipegang bandar</td><td>Transparan di blockchain</td></tr>
+        <tr><td>Pemenang berhenti setor</td><td>Iuran ditutup dari jaminan</td></tr>
+      </table>
+    </div>
+    <div class="box"><strong>Cara kerja</strong> <span class="muted">· 1 Gabung + jaminan → 2 Setor → 3 Commit → 4 Reveal → 5 Pemenang dibayar</span></div>
+    <div class="note">Satu-satunya halaman yang bisa dibuka tanpa wallet (keputusan 1.2).</div>
+  </div>
+</section>
+
+<!-- ============ 2. DAFTAR GRUP ============ -->
+<section class="page">
+  <div class="page-label">2. Daftar Grup <code>/groups</code></div>
+  <div class="nav"><span class="logo">ArisanChain</span><span>Grup</span><span>Buat Grup</span><span>Riwayat</span><span class="btn">0x12ab…9f3c · 9.950 CMU</span></div>
+  <div class="body">
+    <div class="note">Jika jaringan salah, NetworkGuard menampilkan banner di sini: "Jaringan salah" + tombol [Ganti ke Hardhat Lokal].</div>
+    <div class="row" style="align-items:center;margin-bottom:12px">
+      <strong>Semua grup</strong>
+      <div style="text-align:right"><span class="btn">Semua</span><span class="btn">Open</span><span class="btn">Aktif</span><span class="btn">Selesai</span></div>
+    </div>
+    <div class="grid">
+      <div class="box">
+        <div class="row"><strong>Grup #3</strong><span style="text-align:right"><span class="badge">Open</span></span></div>
+        <p class="muted">Iuran 10 CMU · Jaminan 20 CMU<br>Anggota 2/3</p>
+        <span class="btn main">Gabung</span>
+        <div class="note">Allowance kurang → tombol menjadi dua langkah: "Langkah 1 dari 2: Approve 20 CMU", lalu "Langkah 2 dari 2: Gabung".</div>
+      </div>
+      <div class="box">
+        <div class="row"><strong>Grup #2</strong><span style="text-align:right"><span class="badge">Aktif · Ronde 2</span></span></div>
+        <p class="muted">Iuran 5 CMU · Jaminan 10 CMU<br>Anggota 5/5</p>
+        <span class="btn">Lihat Detail</span>
+      </div>
+      <div class="box">
+        <div class="row"><strong>Grup #1</strong><span style="text-align:right"><span class="badge">Selesai</span></span></div>
+        <p class="muted">Iuran 10 CMU · Jaminan 10 CMU<br>Anggota 3/3</p>
+        <span class="btn">Lihat Detail</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. BUAT GRUP ============ -->
+<section class="page">
+  <div class="page-label">3. Buat Grup <code>/groups/new</code></div>
+  <div class="nav"><span class="logo">ArisanChain</span><span>Grup</span><span>Buat Grup</span><span>Riwayat</span><span class="btn">0x12ab…9f3c · 9.950 CMU</span></div>
+  <div class="body row">
+    <div class="box">
+      <strong>Parameter grup</strong><br><br>
+      <span class="muted">Iuran per ronde (CMU)</span><div class="input">10</div>
+      <span class="muted">Jaminan per anggota (CMU) · minimal = iuran</span><div class="input">20</div>
+      <span class="muted">Jumlah anggota (3–10)</span><div class="input">3</div>
+      <span class="muted">Durasi fase Setor / Commit / Reveal (menit)</span>
+      <div style="display:flex;gap:8px"><div class="input" style="flex:1">2</div><div class="input" style="flex:1">2</div><div class="input" style="flex:1">2</div></div>
+      <div class="note">Pesan error validasi muncul di bawah kolom yang salah, dalam Bahasa Indonesia.</div>
+    </div>
+    <div class="box">
+      <strong>Ringkasan</strong>
+      <p class="muted">Setiap anggota setor jaminan 20 CMU saat gabung.<br>
+      Iuran 10 CMU per ronde × 3 ronde.<br>
+      Pemenang tiap ronde menerima ±30 CMU.<br>
+      Satu ronde ±6 menit.</p>
+      <p class="muted">Pembuat grup <u>tidak</u> otomatis menjadi anggota.</p>
+      <span class="btn main">Buat Grup</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. DETAIL GRUP ============ -->
+<section class="page">
+  <div class="page-label">4. Detail Grup <code>/groups/:id</code></div>
+  <div class="nav"><span class="logo">ArisanChain</span><span>Grup</span><span>Buat Grup</span><span>Riwayat</span><span class="btn">0x12ab…9f3c · 9.950 CMU</span></div>
+  <div class="body">
+    <div class="row box">
+      <div><strong>Grup #3</strong> <span class="badge">Aktif</span><br><span class="muted">Ronde 2 dari 3</span></div>
+      <div><span class="badge">Fase: Commit</span><br><span class="muted">Sisa waktu 01:45</span></div>
+      <div><strong>Pot: 30 CMU</strong><br><span class="muted">Jaminanmu: 20 CMU</span></div>
+    </div>
+
+    <div class="box">
+      <strong>Aksi untukmu</strong>
+      <div class="note">Hanya satu blok yang tampil, sesuai fase & status kamu. Semua kemungkinan ditampilkan di sini sebagai referensi.</div>
+      <p><span class="badge">Setor</span> <span class="btn main">Setor Iuran 10 CMU</span> <span class="muted">(jika allowance kurang: Langkah 1 dari 2 Approve → Langkah 2 dari 2 Setor)</span></p>
+      <p><span class="badge">Commit</span> <span class="btn main">Commit</span> <span class="btn">Unduh cadangan secret</span></p>
+      <p><span class="badge">Reveal</span> <span class="btn main">Reveal</span>
+        <br><span class="muted">Jika secret tidak ada di browser ini:</span>
+        <div class="input">Tempel secret dari file cadangan (0x…)</div></p>
+      <p><span class="badge">Tenggat lewat</span> <span class="btn main">Majukan Fase</span> <span class="muted">· bisa diklik siapa saja; anggota mangkir didenda</span></p>
+      <p><span class="badge">Selesai</span> <span class="btn main">Tarik Sisa Jaminan 18 CMU</span></p>
+      <p><span class="badge">Defaulter / ditutup jaminan</span> <span class="muted">Tidak ada tombol, hanya label status.</span></p>
+    </div>
+
+    <div class="box">
+      <strong>Anggota</strong>
+      <table style="margin-top:8px">
+        <tr><th>Alamat</th><th>Setor</th><th>Commit</th><th>Reveal</th><th>Jaminan</th><th>Status</th></tr>
+        <tr><td>0x12ab…9f3c (kamu)</td><td>✓</td><td>✓</td><td>–</td><td>20</td><td>Sudah menang (R1)</td></tr>
+        <tr><td>0x45cd…1a2b</td><td>✓</td><td>–</td><td>–</td><td>19</td><td>Aktif</td></tr>
+        <tr><td>0x78ef…3c4d</td><td>✗</td><td>–</td><td>–</td><td>10</td><td>Ditutup jaminan</td></tr>
+      </table>
+      <div class="note">Di HP, tabel bisa digeser ke samping atau diubah menjadi kartu per anggota.</div>
+    </div>
+
+    <div class="box">
+      <strong>Timeline pemenang</strong>
+      <p class="muted">Ronde 1 · 0x12ab…9f3c · 30 CMU [explorer]<br>Ronde 2 · menunggu undian<br>Ronde 3 · –</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. RIWAYAT ============ -->
+<section class="page">
+  <div class="page-label">5. Riwayat <code>/history</code></div>
+  <div class="nav"><span class="logo">ArisanChain</span><span>Grup</span><span>Buat Grup</span><span>Riwayat</span><span class="btn">0x12ab…9f3c · 9.950 CMU</span></div>
+  <div class="body">
+    <div class="row" style="align-items:center">
+      <strong>Riwayat transaksi</strong>
+      <div><span class="muted">Filter grup:</span><div class="input">Semua grup ▾</div></div>
+    </div>
+    <table>
+      <tr><th>Waktu</th><th>Grup</th><th>Kejadian</th><th>Alamat</th><th>Jumlah</th><th>Tx</th></tr>
+      <tr><td>10:32</td><td>#3</td><td>Pemenang diundi (R1)</td><td>0x12ab…9f3c</td><td>30 CMU</td><td>[explorer]</td></tr>
+      <tr><td>10:31</td><td>#3</td><td>Didenda: tidak reveal</td><td>0x45cd…1a2b</td><td>1 CMU</td><td>[explorer]</td></tr>
+      <tr><td>10:28</td><td>#3</td><td>Commit (R1)</td><td>0x78ef…3c4d</td><td>–</td><td>[explorer]</td></tr>
+      <tr><td>10:25</td><td>#3</td><td>Setor iuran (R1)</td><td>0x12ab…9f3c</td><td>10 CMU</td><td>[explorer]</td></tr>
+      <tr><td>10:20</td><td>#3</td><td>Grup aktif</td><td>–</td><td>–</td><td>[explorer]</td></tr>
+    </table>
+    <div class="note">Data dari event blockchain (queryFilter). Link [explorer] hanya muncul jika jaringan punya block explorer; di Hardhat lokal disembunyikan.</div>
+  </div>
+</section>
+
+</body>
+</html>

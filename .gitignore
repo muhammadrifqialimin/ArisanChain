@@ -1,0 +1,20 @@
+# Dependency
+node_modules/
+
+# Rahasia: JANGAN di-commit. File contoh (.env.example) tetap di-commit
+.env
+.env.*
+!.env.example
+
+# Hasil build Hardhat
+blockchain/artifacts/
+blockchain/cache/
+blockchain/coverage/
+blockchain/coverage.json
+blockchain/typechain-types/
+
+# Hasil build frontend
+frontend/dist/
+
+# Log
+*.log
