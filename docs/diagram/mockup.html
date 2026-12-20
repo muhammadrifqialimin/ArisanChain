@@ -133,8 +133,6 @@
   .group-name { font-weight: 500; }
   .fill { width: 80px; height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 8px; }
   .fill i { display: block; height: 100%; background: var(--text-2); }
-  .two-step { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-  .two-step .mono { color: var(--text-3); }
 
   /* Buat grup */
   .create { display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px; align-items: start; }
@@ -162,7 +160,6 @@
   .action h3 { font-size: 15px; font-weight: 500; margin: 0 0 4px; }
   .action p { margin: 0 0 16px; color: var(--text-2); max-width: 36rem; }
   .action .btns { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-  .action .stepnote { color: var(--text-3); font-size: 13px; }
   .paste { margin-top: 16px; padding: 16px; border-radius: 8px; background: var(--raised); }
   .paste .input { margin: 8px 0 0; }
   .states { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -296,10 +293,7 @@
             <td class="num"><span class="fill"><i style="width:40%"></i></span>2 / 5</td>
             <td><span class="tag open"><span class="dot"></span>Terbuka</span></td>
             <td class="r">
-              <span class="two-step">
-                <a class="btn btn-accent" href="#">Approve 50 CMU</a>
-                <span class="mono">Langkah 1 dari 2</span>
-              </span>
+              <a class="btn btn-accent" href="#">Gabung · 50 CMU</a>
             </td>
           </tr>
           <tr class="group-row">
@@ -328,7 +322,7 @@
     </div>
   </div>
   <ul class="frame-notes">
-    <li>Tombol gabung hanya muncul jika allowance kurang sebagai dua langkah: Approve, lalu Gabung. Jika allowance cukup, langsung tombol Gabung</li>
+    <li>Tombol Gabung mengirim jaminan dalam satu transaksi (koin native, tanpa approve). Jika saldo kurang dari jaminan + perkiraan gas, tombol nonaktif dengan pesan "Saldo tidak cukup"</li>
     <li>Jika jaringan salah, NetworkGuard mengganti isi halaman dengan pesan "Jaringan salah" dan tombol Ganti ke Hardhat lokal</li>
   </ul>
 
@@ -419,7 +413,7 @@
             <div class="action" data-state="setor" hidden>
               <h3>Setor iuran ronde 2</h3>
               <p>Setor 10 CMU sebelum tenggat. Jika tidak, iuran diambil dari jaminanmu.</p>
-              <div class="btns"><a class="btn btn-accent" href="#">Approve 10 CMU</a><span class="stepnote">Langkah 1 dari 2, lalu Setor</span></div>
+              <div class="btns"><a class="btn btn-accent" href="#">Setor · 10 CMU</a></div>
             </div>
 
             <div class="action" data-state="commit">

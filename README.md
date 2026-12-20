@@ -1,6 +1,6 @@
 # ArisanChain
 
-Website arisan berbasis blockchain. Iuran dan jaminan disimpan smart contract, pemenang diundi dengan commit-reveal, dan pot langsung dicairkan ke pemenang. Mata uang arisan adalah koin CointMU.
+Website arisan berbasis blockchain. Iuran dan jaminan disimpan smart contract, pemenang diundi dengan commit-reveal, dan pot langsung dicairkan ke pemenang. Mata uang arisan adalah koin CointMU, koin native jaringan blockchain kampus. Di lokal, koin native Hardhat (ETH tes) dipakai sebagai penggantinya, jadi tidak perlu token tiruan atau langkah approve.
 
 Tugas Mata Kuliah Blockchain, Program Studi Teknologi Informasi, Universitas Muhammadiyah Yogyakarta, Kelompok 5.
 
@@ -40,8 +40,6 @@ npx hardhat node
 Terminal 2, deploy ke lokal:
 
 ```bash
-npx hardhat run scripts/deploy-mock-token.js --network localhost
-npx hardhat run scripts/fund-accounts.js --network localhost
 npx hardhat run scripts/deploy-arisan.js --network localhost
 npx hardhat run scripts/export-to-frontend.js --network localhost
 ```
@@ -58,7 +56,7 @@ npm run dev
 
 ### 3. MetaMask
 
-Tambahkan jaringan `http://127.0.0.1:8545` dengan chain ID `31337`, lalu impor akun tes dari output `npx hardhat node`. Akun tes hanya untuk lokal, jangan dipakai di jaringan lain.
+Tambahkan jaringan `http://127.0.0.1:8545` dengan chain ID `31337`, lalu impor akun tes dari output `npx hardhat node`. Setiap akun tes sudah berisi 10.000 ETH tes. Akun tes hanya untuk lokal, jangan dipakai di jaringan lain.
 
 ## Jaringan CointMU kampus
 
