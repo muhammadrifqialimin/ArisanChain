@@ -229,6 +229,34 @@ contract ArisanChain is ReentrancyGuard {
         }
     }
 
+    /// @notice Membuka angka rahasia (reveal) yang sebelumnya di-commit.
+    /// @dev Contract menghitung ulang hash dengan rumus yang sama seperti frontend.
+    ///      round di-cast ke uint256 supaya dikemas 32 byte, sama dengan frontend (bagian 7.3).
+    ///      Secret digabung ke seed dengan XOR supaya urutan reveal tidak memengaruhi hasil.
+    /// @param groupId ID grup
+    /// @param secret Angka rahasia 32 byte yang dipakai saat commit
+    function reveal(uint256 groupId, bytes32 secret) external nonReentrant {
+        Group storage g = _getGroup(groupId);
+        uint8 round = g.currentRound;
+
+        // Checks
+        if (g.status != GroupStatus.Active) revert GroupNotActive();
+        if (!isMember[groupId][msg.sender]) revert NotMember();
+        if (g.phase != Phase.Reveal) revert WrongPhase();
+        if (block.timestamp > g.phaseDeadline) revert DeadlinePassed();
+        bytes32 committed = commitments[groupId][round][msg.sender];
+        if (committed == bytes32(0)) revert NotCommitted();
+        if (hasRevealed[groupId][round][msg.sender]) revert AlreadyRevealed();
+        if (keccak256(abi.encodePacked(secret, msg.sender, groupId, uint256(round))) != committed) {
+            revert InvalidReveal();
+        }
+
+        // Effects
+        hasRevealed[groupId][round][msg.sender] = true;
+        g.seed ^= keccak256(abi.encodePacked(secret));
+        emit Revealed(groupId, round, msg.sender);
+    }
+
     // =========================================================
     // Fungsi internal
     // =========================================================
