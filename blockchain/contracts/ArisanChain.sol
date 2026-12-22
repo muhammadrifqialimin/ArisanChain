@@ -323,6 +323,28 @@ contract ArisanChain is ReentrancyGuard {
         }
     }
 
+    /// @notice Menarik sisa jaminan setelah grup Selesai (pola pull payment).
+    /// @dev Saldo dinolkan dulu sebelum koin dikirim (checks-effects-interactions).
+    ///      Jika pengiriman gagal, seluruh transaksi dibatalkan sehingga saldo tidak hilang.
+    /// @param groupId ID grup
+    function withdrawCollateral(uint256 groupId) external nonReentrant {
+        Group storage g = _getGroup(groupId);
+
+        // Checks
+        if (g.status != GroupStatus.Finished) revert GroupNotFinished();
+        if (!isMember[groupId][msg.sender]) revert NotMember();
+        uint256 amount = collateralBalance[groupId][msg.sender];
+        if (amount == 0) revert NothingToWithdraw();
+
+        // Effects
+        collateralBalance[groupId][msg.sender] = 0;
+        emit CollateralWithdrawn(groupId, msg.sender, amount);
+
+        // Interaction
+        (bool ok, ) = msg.sender.call{value: amount}("");
+        if (!ok) revert TransferFailed();
+    }
+
     // =========================================================
     // Fungsi internal
     // =========================================================
