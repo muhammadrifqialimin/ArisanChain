@@ -170,6 +170,35 @@ contract ArisanChain is ReentrancyGuard {
         }
     }
 
+    /// @notice Menyetor iuran untuk ronde berjalan.
+    /// @dev Hanya di fase Deposit dan sebelum tenggat. msg.value harus tepat sama dengan iuran.
+    ///      Anggota yang sudah menang tetap wajib setor. Jika semua anggota (selain defaulter)
+    ///      sudah setor, fase otomatis pindah ke Commit.
+    /// @param groupId ID grup
+    function deposit(uint256 groupId) external payable nonReentrant {
+        Group storage g = _getGroup(groupId);
+        uint8 round = g.currentRound;
+
+        // Checks
+        if (g.status != GroupStatus.Active) revert GroupNotActive();
+        if (!isMember[groupId][msg.sender]) revert NotMember();
+        if (g.phase != Phase.Deposit) revert WrongPhase();
+        if (block.timestamp > g.phaseDeadline) revert DeadlinePassed();
+        if (isDefaulter[groupId][msg.sender]) revert IsDefaulter();
+        if (hasDeposited[groupId][round][msg.sender]) revert AlreadyDeposited();
+        if (msg.value != g.contribution) revert WrongAmount();
+
+        // Effects
+        hasDeposited[groupId][round][msg.sender] = true;
+        g.pot += msg.value;
+        emit Deposited(groupId, round, msg.sender, msg.value);
+
+        // Semua sudah setor -> langsung ke fase Commit
+        if (_allDeposited(groupId)) {
+            _enterPhase(groupId, Phase.Commit, g.commitDuration);
+        }
+    }
+
     // =========================================================
     // Fungsi internal
     // =========================================================
@@ -190,6 +219,26 @@ contract ArisanChain is ReentrancyGuard {
         g.seed = bytes32(0);
         g.phaseDeadline = block.timestamp + g.depositDuration;
         emit PhaseAdvanced(groupId, g.currentRound, Phase.Deposit, g.phaseDeadline);
+    }
+
+    /// @dev Pindah ke fase berikutnya dalam ronde yang sama dan hitung tenggat barunya.
+    function _enterPhase(uint256 groupId, Phase phase, uint32 duration) internal {
+        Group storage g = groups[groupId];
+        g.phase = phase;
+        g.phaseDeadline = block.timestamp + duration;
+        emit PhaseAdvanced(groupId, g.currentRound, phase, g.phaseDeadline);
+    }
+
+    /// @dev true jika semua anggota yang bukan defaulter sudah setor di ronde berjalan.
+    ///      Loop aman karena anggota maksimal 10 (bagian 7.1 catatan no. 3).
+    function _allDeposited(uint256 groupId) internal view returns (bool) {
+        Group storage g = groups[groupId];
+        uint8 round = g.currentRound;
+        for (uint256 i = 0; i < g.members.length; i++) {
+            address m = g.members[i];
+            if (!isDefaulter[groupId][m] && !hasDeposited[groupId][round][m]) return false;
+        }
+        return true;
     }
 
     // Tidak ada constructor berparameter dan tidak ada receive()/fallback():
