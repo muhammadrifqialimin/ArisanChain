@@ -255,6 +255,11 @@ contract ArisanChain is ReentrancyGuard {
         hasRevealed[groupId][round][msg.sender] = true;
         g.seed ^= keccak256(abi.encodePacked(secret));
         emit Revealed(groupId, round, msg.sender);
+
+        // Semua yang sudah commit sudah reveal -> langsung undi pemenang
+        if (_allRevealed(groupId)) {
+            _drawWinner(groupId);
+        }
     }
 
     // =========================================================
@@ -313,6 +318,122 @@ contract ArisanChain is ReentrancyGuard {
             ) return false;
         }
         return true;
+    }
+
+    /// @dev true jika semua anggota yang sudah commit (dan bukan defaulter) sudah reveal di ronde berjalan.
+    function _allRevealed(uint256 groupId) internal view returns (bool) {
+        Group storage g = groups[groupId];
+        uint8 round = g.currentRound;
+        for (uint256 i = 0; i < g.members.length; i++) {
+            address m = g.members[i];
+            if (
+                !isDefaulter[groupId][m] &&
+                commitments[groupId][round][m] != bytes32(0) &&
+                !hasRevealed[groupId][round][m]
+            ) return false;
+        }
+        return true;
+    }
+
+    /// @dev true jika minimal satu anggota sudah reveal di ronde berjalan.
+    function _anyRevealed(uint256 groupId) internal view returns (bool) {
+        Group storage g = groups[groupId];
+        uint8 round = g.currentRound;
+        for (uint256 i = 0; i < g.members.length; i++) {
+            if (hasRevealed[groupId][round][g.members[i]]) return true;
+        }
+        return false;
+    }
+
+    /// @dev Daftar peserta undian: anggota yang belum pernah menang dan bukan defaulter.
+    function _eligible(uint256 groupId) internal view returns (address[] memory list) {
+        Group storage g = groups[groupId];
+        uint256 n;
+        for (uint256 i = 0; i < g.members.length; i++) {
+            address m = g.members[i];
+            if (!hasWon[groupId][m] && !isDefaulter[groupId][m]) n++;
+        }
+        list = new address[](n);
+        uint256 j;
+        for (uint256 i = 0; i < g.members.length; i++) {
+            address m = g.members[i];
+            if (!hasWon[groupId][m] && !isDefaulter[groupId][m]) list[j++] = m;
+        }
+    }
+
+    /// @dev Mengundi pemenang ronde berjalan, mencairkan pot, lalu memulai ronde berikutnya
+    ///      atau menyelesaikan grup. Dipanggil dari reveal (semua sudah reveal) atau
+    ///      advancePhase (tenggat Reveal lewat).
+    function _drawWinner(uint256 groupId) internal {
+        Group storage g = groups[groupId];
+        uint8 round = g.currentRound;
+        uint256 amount = g.pot;
+        g.pot = 0;
+
+        address[] memory eligible = _eligible(groupId);
+
+        // Peserta undian kosong (keputusan 6.1 no. 6): pot dibagi rata ke jaminan
+        // semua anggota yang bukan defaulter, sisa pembagian ke anggota pertama, lalu grup selesai.
+        if (eligible.length == 0) {
+            _splitPotToCollateral(groupId, amount);
+            _finishGroup(groupId);
+            return;
+        }
+
+        // Seed dari reveal; jika tidak ada yang reveal sama sekali, pakai blockhash (keterbatasan, bagian 7.3)
+        bytes32 seed = _anyRevealed(groupId) ? g.seed : blockhash(block.number - 1);
+        address winner = eligible[uint256(seed) % eligible.length];
+
+        // Effects: catat pemenang, lalu mulai ronde berikutnya atau selesai
+        hasWon[groupId][winner] = true;
+        roundWinner[groupId][round] = winner;
+        emit WinnerDrawn(groupId, round, winner, amount);
+
+        if (round >= g.maxMembers || eligible.length == 1) {
+            // Ronde terakhir, atau pemenang ini adalah peserta undian terakhir
+            _finishGroup(groupId);
+        } else {
+            _startRound(groupId);
+        }
+
+        // Interaction: kirim pot ke pemenang. Jika gagal (misalnya pemenang contract yang
+        // menolak koin), jumlahnya dicatat ke jaminannya supaya arisan tidak macet (bagian 7.6).
+        if (amount > 0) {
+            (bool ok, ) = winner.call{value: amount}("");
+            if (!ok) {
+                collateralBalance[groupId][winner] += amount;
+            }
+        }
+    }
+
+    /// @dev Membagi rata `amount` ke collateralBalance semua anggota yang bukan defaulter.
+    ///      Sisa pembagian (wei) masuk ke anggota bukan-defaulter pertama. Jika semua anggota
+    ///      defaulter, dana tetap tersimpan di contract (tidak ada penerima yang sah).
+    function _splitPotToCollateral(uint256 groupId, uint256 amount) internal {
+        if (amount == 0) return;
+        Group storage g = groups[groupId];
+        uint256 n;
+        address first;
+        for (uint256 i = 0; i < g.members.length; i++) {
+            address m = g.members[i];
+            if (!isDefaulter[groupId][m]) {
+                if (n == 0) first = m;
+                n++;
+            }
+        }
+        if (n == 0) return;
+        uint256 share = amount / n;
+        for (uint256 i = 0; i < g.members.length; i++) {
+            address m = g.members[i];
+            if (!isDefaulter[groupId][m]) collateralBalance[groupId][m] += share;
+        }
+        collateralBalance[groupId][first] += amount - share * n;
+    }
+
+    /// @dev Menandai grup Selesai. Setelah ini anggota bisa menarik sisa jaminan.
+    function _finishGroup(uint256 groupId) internal {
+        groups[groupId].status = GroupStatus.Finished;
+        emit GroupFinished(groupId);
     }
 
     // Tidak ada constructor berparameter dan tidak ada receive()/fallback():
