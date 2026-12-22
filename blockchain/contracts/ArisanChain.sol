@@ -43,6 +43,9 @@ contract ArisanChain is ReentrancyGuard {
     /// @notice Denda tidak commit / tidak reveal: 10% dari iuran (dalam basis poin)
     uint256 public constant PENALTY_BPS = 1000;
 
+    /// @dev Batas gas saat mengirim pot ke pemenang (cukup untuk wallet biasa dan smart wallet umum).
+    uint256 private constant WINNER_CALL_GAS = 50_000;
+
     /// @notice Jumlah grup yang pernah dibuat (ID grup dimulai dari 1)
     uint256 public groupCount;
 
@@ -346,6 +349,84 @@ contract ArisanChain is ReentrancyGuard {
     }
 
     // =========================================================
+    // Fungsi view (untuk website)
+    // =========================================================
+
+    /// @notice Data lengkap sebuah grup.
+    /// @param groupId ID grup
+    /// @return Struct Group (parameter, status, ronde, fase, tenggat, pot, seed, anggota)
+    function getGroup(uint256 groupId) external view returns (Group memory) {
+        return _getGroup(groupId);
+    }
+
+    /// @notice Daftar alamat anggota grup sesuai urutan bergabung.
+    /// @param groupId ID grup
+    /// @return Array alamat anggota
+    function getMembers(uint256 groupId) external view returns (address[] memory) {
+        return _getGroup(groupId).members;
+    }
+
+    /// @notice Status setiap anggota pada ronde tertentu, untuk tabel anggota di website.
+    /// @dev Semua array punya urutan yang sama dengan `members`.
+    /// @param groupId ID grup
+    /// @param round Nomor ronde (mulai dari 1)
+    /// @return members Alamat anggota
+    /// @return deposited Sudah setor di ronde itu
+    /// @return committed Sudah commit di ronde itu
+    /// @return revealed Sudah reveal di ronde itu
+    /// @return won Sudah pernah menang (di ronde mana pun)
+    /// @return defaulter Berstatus defaulter
+    /// @return collateral Sisa jaminan saat ini (wei)
+    function getMemberStatus(uint256 groupId, uint8 round)
+        external
+        view
+        returns (
+            address[] memory members,
+            bool[] memory deposited,
+            bool[] memory committed,
+            bool[] memory revealed,
+            bool[] memory won,
+            bool[] memory defaulter,
+            uint256[] memory collateral
+        )
+    {
+        members = _getGroup(groupId).members;
+        uint256 n = members.length;
+        deposited = new bool[](n);
+        committed = new bool[](n);
+        revealed = new bool[](n);
+        won = new bool[](n);
+        defaulter = new bool[](n);
+        collateral = new uint256[](n);
+        for (uint256 i = 0; i < n; i++) {
+            address m = members[i];
+            deposited[i] = hasDeposited[groupId][round][m];
+            committed[i] = commitments[groupId][round][m] != bytes32(0);
+            revealed[i] = hasRevealed[groupId][round][m];
+            won[i] = hasWon[groupId][m];
+            defaulter[i] = isDefaulter[groupId][m];
+            collateral[i] = collateralBalance[groupId][m];
+        }
+    }
+
+    /// @notice Peserta undian ronde berjalan: anggota yang belum pernah menang dan bukan defaulter.
+    /// @param groupId ID grup
+    /// @return Array alamat peserta undian
+    function getEligible(uint256 groupId) external view returns (address[] memory) {
+        _getGroup(groupId);
+        return _eligible(groupId);
+    }
+
+    /// @notice Pemenang ronde tertentu (address(0) jika ronde itu belum diundi).
+    /// @param groupId ID grup
+    /// @param round Nomor ronde (mulai dari 1)
+    /// @return Alamat pemenang
+    function getRoundWinner(uint256 groupId, uint8 round) external view returns (address) {
+        _getGroup(groupId);
+        return roundWinner[groupId][round];
+    }
+
+    // =========================================================
     // Fungsi internal
     // =========================================================
 
@@ -481,8 +562,10 @@ contract ArisanChain is ReentrancyGuard {
 
         // Interaction: kirim pot ke pemenang. Jika gagal (misalnya pemenang contract yang
         // menolak koin), jumlahnya dicatat ke jaminannya supaya arisan tidak macet (bagian 7.6).
+        // Gas dibatasi supaya pemenang berupa contract jahat tidak bisa menghabiskan gas
+        // dan membuat transaksi reveal/advancePhase gagal (arisan macet).
         if (amount > 0) {
-            (bool ok, ) = winner.call{value: amount}("");
+            (bool ok, ) = winner.call{value: amount, gas: WINNER_CALL_GAS}("");
             if (!ok) {
                 collateralBalance[groupId][winner] += amount;
             }
