@@ -10,6 +10,7 @@ const {
   makeSecret,
   commitHash,
   depositAll,
+  playRound,
   passDeadline,
 } = require("./helpers");
 
@@ -335,6 +336,126 @@ describe("ArisanChain - commit & reveal", function () {
         const { winners } = await playUntilFinished(arisan, id, members);
         expect(new Set(winners).size).to.equal(4);
       }
+    });
+  });
+
+  // ---------------- Bagian 4.7 ----------------
+
+  describe("jumlah dana yang dicairkan ke pemenang tepat", function () {
+    /**
+     * Siapkan ronde sampai tinggal reveal terakhir, lalu kembalikan:
+     * - promise transaksi reveal terakhir (yang memicu undian)
+     * - alamat pemenang yang seharusnya (dihitung dari seed)
+     */
+    async function lastRevealTx(arisan, groupId, members, secrets) {
+      const g = await arisan.getGroup(groupId);
+      const eligible = await arisan.getEligible(groupId);
+      const revealers = members.filter((_, i) => secrets[i] !== null);
+      const revealSecrets = secrets.filter((s) => s !== null);
+      for (let i = 0; i < revealers.length - 1; i++) {
+        await arisan.connect(revealers[i]).reveal(groupId, revealSecrets[i]);
+      }
+      const seed = revealSecrets.reduce((acc, s) => acc ^ k(s), 0n);
+      const winner = eligible[Number(seed % BigInt(eligible.length))];
+      const last = revealers[revealers.length - 1];
+      return {
+        tx: arisan.connect(last).reveal(groupId, revealSecrets[revealSecrets.length - 1]),
+        winner,
+        round: g.currentRound,
+      };
+    }
+
+    it("pemenang menerima tepat iuran x jumlah anggota, dan contract berkurang sebesar itu", async function () {
+      const { arisan, members, groupId, secrets } = await loadFixture(revealPhaseFixture);
+      const pot = DEFAULTS.contribution * 3n;
+      const { tx, winner } = await lastRevealTx(arisan, groupId, members, secrets);
+      const winnerSigner = members.find((m) => m.address === winner);
+
+      // changeEtherBalances tidak menghitung biaya gas, jadi angkanya tepat walau pemenang adalah pengirim tx
+      await expect(tx).to.changeEtherBalances([winnerSigner, arisan], [pot, -pot]);
+    });
+
+    it("event WinnerDrawn mencatat jumlah yang sama, dan pot direset ke 0 untuk ronde berikutnya", async function () {
+      const { arisan, members, groupId, secrets } = await loadFixture(revealPhaseFixture);
+      const { tx, winner } = await lastRevealTx(arisan, groupId, members, secrets);
+      await expect(tx)
+        .to.emit(arisan, "WinnerDrawn")
+        .withArgs(groupId, 1n, winner, DEFAULTS.contribution * 3n);
+      const g = await arisan.getGroup(groupId);
+      expect(g.currentRound).to.equal(2n);
+      expect(g.pot).to.equal(0n);
+    });
+
+    it("pemenang menerima pot + denda: anggota yang tidak reveal menambah 10% iuran ke pot", async function () {
+      const { arisan, dave, members, groupId, secrets } = await loadFixture(revealPhaseFixture);
+      // alice & bob reveal, carol tidak
+      await arisan.connect(members[0]).reveal(groupId, secrets[0]);
+      await arisan.connect(members[1]).reveal(groupId, secrets[1]);
+      await passDeadline(arisan, groupId);
+
+      const fine = (DEFAULTS.contribution * 1000n) / 10_000n;
+      const expectedPot = DEFAULTS.contribution * 3n + fine;
+      const eligible = await arisan.getEligible(groupId);
+      const seed = k(secrets[0]) ^ k(secrets[1]);
+      const winner = eligible[Number(seed % BigInt(eligible.length))];
+      const winnerSigner = members.find((m) => m.address === winner);
+
+      const tx = arisan.connect(dave).advancePhase(groupId);
+      await expect(tx).to.emit(arisan, "WinnerDrawn").withArgs(groupId, 1n, winner, expectedPot);
+      await expect(tx).to.changeEtherBalances([winnerSigner, arisan], [expectedPot, -expectedPot]);
+      // jaminan carol (anggota ke-3) berkurang sebesar denda
+      expect((await arisan.getMemberStatus(groupId, 1)).collateral[2]).to.equal(DEFAULTS.collateral - fine);
+    });
+
+    it("iuran yang ditutup jaminan ikut masuk pot: pemenang tetap menerima iuran x jumlah anggota", async function () {
+      const { arisan, alice, bob, carol, dave } = await loadFixture(deployFixture);
+      const members = [alice, bob, carol];
+      const id = await createFullGroup(arisan, members);
+      await depositAll(arisan, id, [alice, bob]); // carol tidak setor
+      await passDeadline(arisan, id);
+      await arisan.connect(dave).advancePhase(id); // 10 diambil dari jaminan carol
+      const sA = makeSecret();
+      const sB = makeSecret();
+      await arisan.connect(alice).commit(id, commitHash(sA, alice.address, id, 1));
+      await arisan.connect(bob).commit(id, commitHash(sB, bob.address, id, 1));
+      const { tx, winner } = await lastRevealTx(arisan, id, [alice, bob], [sA, sB]);
+      const winnerSigner = members.find((m) => m.address === winner);
+      const pot = DEFAULTS.contribution * 3n;
+      await expect(tx).to.changeEtherBalances([winnerSigner, arisan], [pot, -pot]);
+    });
+
+    it("nominal pecahan dan 5 anggota: pemenang menerima tepat 1,5 x 5 = 7,5", async function () {
+      const { arisan, signers } = await loadFixture(deployFixture);
+      const members = signers.slice(1, 6);
+      const contribution = ethers.parseEther("1.5");
+      const id = await createFullGroup(arisan, members, {
+        contribution,
+        collateral: ethers.parseEther("3"),
+        maxMembers: 5,
+      });
+      await depositAll(arisan, id, members);
+      const secrets = members.map(() => makeSecret());
+      for (let i = 0; i < members.length; i++) {
+        await arisan.connect(members[i]).commit(id, commitHash(secrets[i], members[i].address, id, 1));
+      }
+      const { tx, winner } = await lastRevealTx(arisan, id, members, secrets);
+      const winnerSigner = members.find((m) => m.address === winner);
+      const pot = ethers.parseEther("7.5");
+      expect(contribution * 5n).to.equal(pot);
+      await expect(tx).to.changeEtherBalances([winnerSigner, arisan], [pot, -pot]);
+    });
+
+    it("satu arisan penuh: total dana dicairkan = iuran x anggota x ronde, sisa contract = total jaminan", async function () {
+      const { arisan, alice, bob, carol } = await loadFixture(deployFixture);
+      const members = [alice, bob, carol];
+      const id = await createFullGroup(arisan, members);
+      const filter = arisan.filters.WinnerDrawn(id);
+      for (let r = 0; r < 3; r++) await playRound(arisan, id, members);
+      const events = await arisan.queryFilter(filter);
+      const totalPaid = events.reduce((acc, e) => acc + e.args.amount, 0n);
+      expect(events.length).to.equal(3);
+      expect(totalPaid).to.equal(DEFAULTS.contribution * 3n * 3n);
+      expect(await ethers.provider.getBalance(await arisan.getAddress())).to.equal(DEFAULTS.collateral * 3n);
     });
   });
 });
