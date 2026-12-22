@@ -20,6 +20,32 @@ async function main() {
   }
   const deployment = JSON.parse(fs.readFileSync(deploymentFile, "utf8"));
 
+  // Pastikan contract di file deployments benar-benar ada di blockchain yang sedang berjalan.
+  // Contoh kasus: `npx hardhat node` dijalankan ulang (blockchain kosong lagi) tapi deploy belum diulang.
+  let chainId;
+  let code;
+  try {
+    chainId = Number((await hre.ethers.provider.getNetwork()).chainId);
+    code = await hre.ethers.provider.getCode(deployment.ArisanChain);
+  } catch (e) {
+    throw new Error(
+      `Tidak bisa terhubung ke jaringan "${name}". ` +
+        (name === "localhost" ? "Jalankan dulu `npx hardhat node` di terminal lain." : "Cek koneksi ke RPC jaringan ini.") +
+        `\n(${e.shortMessage || e.message})`
+    );
+  }
+  if (chainId !== deployment.chainId) {
+    throw new Error(
+      `Chain ID jaringan "${name}" sekarang ${chainId}, tetapi deployments/${name}.json mencatat ${deployment.chainId}. Deploy ulang dulu.`
+    );
+  }
+  if (code === "0x") {
+    throw new Error(
+      `Contract ArisanChain tidak ditemukan di ${deployment.ArisanChain} pada jaringan "${name}".\n` +
+        `Kemungkinan blockchain baru dijalankan ulang. Deploy ulang dulu: npx hardhat run scripts/deploy-arisan.js --network ${name}`
+    );
+  }
+
   // Pastikan ABI sesuai kode contract terbaru
   await hre.run("compile", { quiet: true });
   const artifact = await hre.artifacts.readArtifact("ArisanChain");
