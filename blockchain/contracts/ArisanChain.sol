@@ -262,6 +262,67 @@ contract ArisanChain is ReentrancyGuard {
         }
     }
 
+    /// @notice Memajukan fase setelah tenggat lewat. Boleh dipanggil siapa saja.
+    /// @dev Anggota mangkir diproses dulu (bagian 6 dan catatan 7.1 no. 2):
+    ///      - Deposit: iuran yang belum dibayar ditutup dari jaminan; jika jaminan kurang, sisa jaminan
+    ///        diambil dan anggota menjadi defaulter.
+    ///      - Commit: anggota yang sudah setor tapi tidak commit didenda PENALTY_BPS dari iuran.
+    ///      - Reveal: anggota yang sudah commit tapi tidak reveal didenda PENALTY_BPS, lalu undian.
+    ///      Jika fase berikutnya tidak punya siapa pun untuk ditunggu, fase itu langsung dilewati.
+    /// @param groupId ID grup
+    function advancePhase(uint256 groupId) external nonReentrant {
+        Group storage g = _getGroup(groupId);
+        uint8 round = g.currentRound;
+
+        // Checks
+        if (g.status != GroupStatus.Active) revert GroupNotActive();
+        if (block.timestamp <= g.phaseDeadline) revert DeadlineNotPassed();
+
+        if (g.phase == Phase.Deposit) {
+            for (uint256 i = 0; i < g.members.length; i++) {
+                address m = g.members[i];
+                if (!isDefaulter[groupId][m] && !hasDeposited[groupId][round][m]) {
+                    _coverDeposit(groupId, m);
+                }
+            }
+            _enterPhase(groupId, Phase.Commit, g.commitDuration);
+            if (!_allCommitted(groupId)) return;
+            // Tidak ada yang bisa ditunggu di fase Commit (tidak ada yang setor) -> lanjut
+        } else if (g.phase == Phase.Commit) {
+            for (uint256 i = 0; i < g.members.length; i++) {
+                address m = g.members[i];
+                if (
+                    !isDefaulter[groupId][m] &&
+                    hasDeposited[groupId][round][m] &&
+                    commitments[groupId][round][m] == bytes32(0)
+                ) {
+                    _penalize(groupId, m, "tidak commit");
+                }
+            }
+        } else {
+            // Phase.Reveal
+            for (uint256 i = 0; i < g.members.length; i++) {
+                address m = g.members[i];
+                if (
+                    !isDefaulter[groupId][m] &&
+                    commitments[groupId][round][m] != bytes32(0) &&
+                    !hasRevealed[groupId][round][m]
+                ) {
+                    _penalize(groupId, m, "tidak reveal");
+                }
+            }
+            _drawWinner(groupId);
+            return;
+        }
+
+        // Dari Commit (atau Deposit yang dilewati) -> Reveal
+        _enterPhase(groupId, Phase.Reveal, g.revealDuration);
+        if (_allRevealed(groupId)) {
+            // Tidak ada yang commit, jadi tidak ada yang ditunggu di fase Reveal -> langsung undi
+            _drawWinner(groupId);
+        }
+    }
+
     // =========================================================
     // Fungsi internal
     // =========================================================
@@ -428,6 +489,36 @@ contract ArisanChain is ReentrancyGuard {
             if (!isDefaulter[groupId][m]) collateralBalance[groupId][m] += share;
         }
         collateralBalance[groupId][first] += amount - share * n;
+    }
+
+    /// @dev Menutup iuran anggota yang tidak setor dari jaminannya (keputusan 6.1 no. 1).
+    ///      hasDeposited tetap false (catatan 7.1 no. 1). Jika jaminan kurang dari iuran,
+    ///      sisa jaminan diambil dan anggota ditandai defaulter.
+    function _coverDeposit(uint256 groupId, address member) internal {
+        Group storage g = groups[groupId];
+        uint256 balance = collateralBalance[groupId][member];
+        if (balance >= g.contribution) {
+            collateralBalance[groupId][member] = balance - g.contribution;
+            g.pot += g.contribution;
+            emit MemberPenalized(groupId, g.currentRound, member, g.contribution, "tidak setor");
+        } else {
+            collateralBalance[groupId][member] = 0;
+            g.pot += balance;
+            isDefaulter[groupId][member] = true;
+            emit MemberPenalized(groupId, g.currentRound, member, balance, "defaulter");
+        }
+    }
+
+    /// @dev Denda tetap PENALTY_BPS dari iuran, diambil dari jaminan dan masuk pot ronde berjalan.
+    ///      Jika jaminan kurang, hanya sisa jaminan yang diambil; tidak menjadi defaulter (keputusan 6.1 no. 3).
+    function _penalize(uint256 groupId, address member, string memory reason) internal {
+        Group storage g = groups[groupId];
+        uint256 fine = (g.contribution * PENALTY_BPS) / 10_000;
+        uint256 balance = collateralBalance[groupId][member];
+        uint256 taken = balance < fine ? balance : fine;
+        collateralBalance[groupId][member] = balance - taken;
+        g.pot += taken;
+        emit MemberPenalized(groupId, g.currentRound, member, taken, reason);
     }
 
     /// @dev Menandai grup Selesai. Setelah ini anggota bisa menarik sisa jaminan.
