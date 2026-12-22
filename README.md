@@ -1,4 +1,4 @@
-# ArisanChain
+# BlockChain - ArisanChain
 
 Website arisan berbasis blockchain. Iuran dan jaminan disimpan smart contract, pemenang diundi dengan commit-reveal, dan pot langsung dicairkan ke pemenang. Mata uang arisan adalah koin CointMU, koin native jaringan blockchain kampus. Di lokal, koin native Hardhat (ETH tes) dipakai sebagai penggantinya, jadi tidak perlu token tiruan atau langkah approve.
 
