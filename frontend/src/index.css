@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/*
+  Token desain dari docs/diagram/mockup.html (Tailwind v4: ditulis di @theme, tanpa tailwind.config.js).
+  Contoh pemakaian di JSX: bg-page, bg-card, text-ink-2, border-line, bg-accent.
+*/
+@theme {
+  /* Netral hangat */
+  --color-page: #f7f4ee;
+  --color-card: #fdfbf7;
+  --color-raised: #efe9df;
+  --color-line: rgb(31 27 22 / 0.08);
+  --color-line-strong: rgb(31 27 22 / 0.14);
+
+  /* Tiga tingkat teks */
+  --color-ink: #1f1b16;
+  --color-ink-2: #5e554a;
+  --color-ink-3: #7b7266;
+
+  /* Aksen merah bata (warna cap "lunas"), dipakai hemat */
+  --color-accent: #b4532a;
+  --color-accent-dark: #9c4622;
+  --color-accent-soft: #f6e6dc;
+
+  /* Warna makna */
+  --color-positive: #16a34a;
+  --color-negative: #dc2626;
+
+  /* Huruf bawaan sistem (tanpa paket font tambahan) */
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Satu kurva gerak untuk semua transisi */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+}
