@@ -199,6 +199,36 @@ contract ArisanChain is ReentrancyGuard {
         }
     }
 
+    /// @notice Mengirim hash dari angka rahasia (commit) untuk ronde berjalan.
+    /// @dev Hash dibuat di frontend: keccak256(abi.encodePacked(secret, msg.sender, groupId, uint256(round))).
+    ///      Hanya anggota yang sudah setor di ronde ini yang boleh commit. Jika semua yang sudah setor
+    ///      sudah commit, fase otomatis pindah ke Reveal.
+    /// @param groupId ID grup
+    /// @param commitHash Hash angka rahasia, tidak boleh bytes32(0)
+    function commit(uint256 groupId, bytes32 commitHash) external {
+        Group storage g = _getGroup(groupId);
+        uint8 round = g.currentRound;
+
+        // Checks
+        if (g.status != GroupStatus.Active) revert GroupNotActive();
+        if (!isMember[groupId][msg.sender]) revert NotMember();
+        if (g.phase != Phase.Commit) revert WrongPhase();
+        if (block.timestamp > g.phaseDeadline) revert DeadlinePassed();
+        if (isDefaulter[groupId][msg.sender]) revert IsDefaulter();
+        if (!hasDeposited[groupId][round][msg.sender]) revert NotDeposited();
+        if (commitHash == bytes32(0)) revert InvalidParams();
+        if (commitments[groupId][round][msg.sender] != bytes32(0)) revert AlreadyCommitted();
+
+        // Effects
+        commitments[groupId][round][msg.sender] = commitHash;
+        emit Committed(groupId, round, msg.sender);
+
+        // Semua yang sudah setor sudah commit -> langsung ke fase Reveal
+        if (_allCommitted(groupId)) {
+            _enterPhase(groupId, Phase.Reveal, g.revealDuration);
+        }
+    }
+
     // =========================================================
     // Fungsi internal
     // =========================================================
@@ -237,6 +267,22 @@ contract ArisanChain is ReentrancyGuard {
         for (uint256 i = 0; i < g.members.length; i++) {
             address m = g.members[i];
             if (!isDefaulter[groupId][m] && !hasDeposited[groupId][round][m]) return false;
+        }
+        return true;
+    }
+
+    /// @dev true jika semua anggota yang sudah setor (dan bukan defaulter) sudah commit di ronde berjalan.
+    ///      Anggota yang iurannya ditutup jaminan (hasDeposited = false) tidak ditunggu.
+    function _allCommitted(uint256 groupId) internal view returns (bool) {
+        Group storage g = groups[groupId];
+        uint8 round = g.currentRound;
+        for (uint256 i = 0; i < g.members.length; i++) {
+            address m = g.members[i];
+            if (
+                !isDefaulter[groupId][m] &&
+                hasDeposited[groupId][round][m] &&
+                commitments[groupId][round][m] == bytes32(0)
+            ) return false;
         }
         return true;
     }
