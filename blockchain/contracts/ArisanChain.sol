@@ -101,6 +101,48 @@ contract ArisanChain is ReentrancyGuard {
     error WrongAmount();
     error TransferFailed();
 
+    // =========================================================
+    // Fungsi utama
+    // =========================================================
+
+    /// @notice Membuat grup arisan baru berstatus Open.
+    /// @dev Pembuat grup tidak otomatis menjadi anggota; ia harus memanggil joinGroup seperti orang lain.
+    /// @param contribution Iuran per ronde (wei), harus lebih dari 0
+    /// @param collateral Jaminan per anggota (wei), minimal sama dengan iuran
+    /// @param maxMembers Jumlah anggota, 3 sampai 10 (sekaligus jumlah ronde)
+    /// @param depositDuration Lama fase setor (detik), lebih dari 0
+    /// @param commitDuration Lama fase commit (detik), lebih dari 0
+    /// @param revealDuration Lama fase reveal (detik), lebih dari 0
+    /// @return groupId ID grup yang baru dibuat (dimulai dari 1)
+    function createGroup(
+        uint256 contribution,
+        uint256 collateral,
+        uint8 maxMembers,
+        uint32 depositDuration,
+        uint32 commitDuration,
+        uint32 revealDuration
+    ) external returns (uint256 groupId) {
+        // Validasi input (bagian 7.6)
+        if (maxMembers < 3 || maxMembers > 10) revert InvalidParams();
+        if (contribution == 0) revert InvalidParams();
+        if (collateral < contribution) revert InvalidParams();
+        if (depositDuration == 0 || commitDuration == 0 || revealDuration == 0) revert InvalidParams();
+
+        groupId = ++groupCount;
+
+        Group storage g = groups[groupId];
+        g.creator = msg.sender;
+        g.contribution = contribution;
+        g.collateral = collateral;
+        g.maxMembers = maxMembers;
+        g.depositDuration = depositDuration;
+        g.commitDuration = commitDuration;
+        g.revealDuration = revealDuration;
+        // status otomatis Open (nilai awal enum), currentRound 0 sampai grup aktif
+
+        emit GroupCreated(groupId, msg.sender, contribution, collateral, maxMembers);
+    }
+
     // Tidak ada constructor berparameter dan tidak ada receive()/fallback():
     // koin yang dikirim langsung ke alamat contract otomatis ditolak.
 }
