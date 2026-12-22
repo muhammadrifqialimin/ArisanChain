@@ -1,10 +1,10 @@
-import { Routes, Route, Link, useParams } from 'react-router'
+import { Routes, Route, Link, Navigate, useParams } from 'react-router'
 import ConnectButton from './components/ConnectButton'
 import NetworkGuard from './components/NetworkGuard'
 
-// Routing 5 halaman (CLAUDE.md bagian 9).
-// Isi tiap halaman masih placeholder; halaman asli dibuat di folder src/pages/ pada bagian 5.4–5.9.
-// Semua halaman kecuali Beranda dibungkus NetworkGuard (butuh MetaMask di jaringan yang benar).
+// Routing aplikasi (CLAUDE.md bagian 9). Beranda adalah halaman statis terpisah (index.html),
+// jadi aplikasi ini dimulai dari #/groups. Semua halaman dibungkus NetworkGuard.
+// Isi tiap halaman masih placeholder; halaman asli dibuat di folder src/pages/ pada bagian 5.5–5.9.
 function Placeholder({ title }) {
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
@@ -25,7 +25,8 @@ export default function App() {
   return (
     <>
       <nav className="flex items-center gap-6 border-b border-line px-6 py-3 text-sm">
-        <Link to="/" className="font-semibold">ArisanChain</Link>
+        {/* Beranda halaman terpisah: link biasa (muat ulang), bukan Link router */}
+        <a href="/" className="font-semibold">ArisanChain</a>
         <Link to="/groups" className="text-ink-2 hover:text-ink">Grup</Link>
         <Link to="/groups/new" className="text-ink-2 hover:text-ink">Buat grup</Link>
         <Link to="/history" className="text-ink-2 hover:text-ink">Riwayat</Link>
@@ -34,7 +35,7 @@ export default function App() {
         </div>
       </nav>
       <Routes>
-        <Route path="/" element={<Placeholder title="Beranda" />} />
+        <Route path="/" element={<Navigate to="/groups" replace />} />
         <Route path="/groups" element={guarded(<Placeholder title="Daftar grup" />)} />
         <Route path="/groups/new" element={guarded(<Placeholder title="Buat grup" />)} />
         <Route path="/groups/:id" element={guarded(<GroupDetailPlaceholder />)} />

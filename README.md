@@ -4,6 +4,52 @@ Website arisan berbasis blockchain. Iuran dan jaminan disimpan smart contract, p
 
 Tugas Mata Kuliah Blockchain, Program Studi Teknologi Informasi, Universitas Muhammadiyah Yogyakarta, Kelompok 5.
 
+## Anggota Kelompok 5
+
+| NIM | Nama |
+|---|---|
+| 20230140147 | Muhammad Rifqi Alimin |
+| 20230140148 | Syandy Arda Syahnuari |
+| 20230140068 | Wahyu Agung Prasetyo |
+| 20240140199 | Naufal Fazhila Zulkarnain |
+| 20230140215 | Junior Ahmad Faisal |
+
+## Deskripsi Aplikasi
+
+Pada arisan biasa, uang dipegang satu orang (bandar). Bandar bisa kabur membawa uang, kocokan bisa diatur, dan catatan setoran hanya ia yang pegang. ArisanChain memindahkan peran bandar ke smart contract:
+
+- **Dana dipegang smart contract.** Tidak ada admin, bandar, atau pembuat grup yang bisa menariknya.
+- **Kocokan dibuat bersama** dengan commit-reveal. Setiap anggota menyumbang angka rahasia, dan hasilnya bisa diverifikasi siapa saja.
+- **Pot langsung cair** ke pemenang dalam transaksi undian yang sama.
+- **Semua catatan transparan** di blockchain, tanpa database dan tanpa server backend.
+- **Jaminan** menutup iuran anggota yang berhenti setor.
+
+Setiap grup berisi 3 sampai 10 anggota. Jumlah ronde sama dengan jumlah anggota, dan setiap anggota menang tepat satu kali. Satu ronde terdiri dari tiga fase: **Setor**, **Commit**, dan **Reveal**.
+
+## Fitur Utama
+
+Status: ✅ sudah tersedia · 🛠️ sedang dikembangkan
+
+| Fitur | Status |
+|---|---|
+| Buat grup arisan (iuran, jaminan, jumlah anggota 3–10, durasi tiap fase) | ✅ smart contract · 🛠️ halaman website |
+| Gabung grup sambil menyetor jaminan dalam satu transaksi; grup aktif otomatis saat penuh | ✅ smart contract · 🛠️ halaman website |
+| Setor iuran per ronde, dengan nominal yang harus tepat | ✅ smart contract · 🛠️ halaman website |
+| Undian commit-reveal: secret disimpan di browser, cadangan secret bisa diunduh | ✅ smart contract · 🛠️ halaman website |
+| Pencairan pot otomatis ke pemenang | ✅ smart contract |
+| Majukan fase setelah tenggat, dan anggota mangkir otomatis didenda (iuran ditutup jaminan, denda 10% iuran untuk yang tidak commit/reveal) | ✅ smart contract |
+| Tarik sisa jaminan setelah grup selesai | ✅ smart contract · 🛠️ halaman website |
+| Keamanan: tanpa fungsi admin penarik dana, proteksi reentrancy, koin yang dikirim langsung ke contract ditolak | ✅ smart contract |
+| Pengujian otomatis (103 test) dan simulasi satu arisan penuh | ✅ |
+| Hubungkan MetaMask dan peringatan jaringan salah | ✅ website |
+| Halaman Beranda | ✅ website |
+| Daftar grup, detail grup (fase, hitung mundur, tabel anggota, pemenang), dan riwayat transaksi | 🛠️ website |
+| Deploy ke jaringan blockchain CointMU kampus (chain ID 1912) | 🛠️ |
+
+## Teknologi
+
+Solidity 0.8.24, Hardhat 2, OpenZeppelin Contracts v5, React + Vite, Tailwind CSS v4, ethers.js v6, MetaMask.
+
 ## Struktur
 
 | Folder | Isi |
@@ -20,7 +66,7 @@ Tugas Mata Kuliah Blockchain, Program Studi Teknologi Informasi, Universitas Muh
 
 ## Menjalankan di lokal
 
-> Status: project masih di Tahap 1. Perintah di bawah baru bisa dipakai setelah tahap terkait selesai.
+> Status: smart contract dan pengujian sudah selesai. Website masih dikembangkan.
 
 ### 1. Blockchain
 
@@ -53,6 +99,8 @@ cd frontend
 npm install
 npm run dev
 ```
+
+Buka `http://localhost:5173/` untuk Beranda, dan `http://localhost:5173/app.html#/groups` untuk aplikasi.
 
 ### 3. MetaMask
 
