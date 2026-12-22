@@ -143,6 +143,55 @@ contract ArisanChain is ReentrancyGuard {
         emit GroupCreated(groupId, msg.sender, contribution, collateral, maxMembers);
     }
 
+    /// @notice Bergabung ke grup yang masih Open dengan menyetor jaminan.
+    /// @dev msg.value harus tepat sama dengan jaminan grup. Saat anggota mencapai maxMembers,
+    ///      grup otomatis Active dan ronde 1 dimulai di fase Deposit.
+    /// @param groupId ID grup yang ingin diikuti
+    function joinGroup(uint256 groupId) external payable nonReentrant {
+        Group storage g = _getGroup(groupId);
+
+        // Checks
+        if (g.status != GroupStatus.Open) revert GroupNotOpen();
+        if (isMember[groupId][msg.sender]) revert AlreadyMember();
+        if (g.members.length >= g.maxMembers) revert GroupFull();
+        if (msg.value != g.collateral) revert WrongAmount();
+
+        // Effects (tidak ada interaksi keluar: koin sudah masuk lewat msg.value)
+        isMember[groupId][msg.sender] = true;
+        collateralBalance[groupId][msg.sender] = msg.value;
+        g.members.push(msg.sender);
+        emit MemberJoined(groupId, msg.sender);
+
+        // Grup penuh -> aktif dan ronde 1 dimulai
+        if (g.members.length == g.maxMembers) {
+            g.status = GroupStatus.Active;
+            emit GroupActivated(groupId);
+            _startRound(groupId);
+        }
+    }
+
+    // =========================================================
+    // Fungsi internal
+    // =========================================================
+
+    /// @dev Mengambil grup dan memastikan grup itu ada (ID dimulai dari 1).
+    function _getGroup(uint256 groupId) internal view returns (Group storage) {
+        if (groupId == 0 || groupId > groupCount) revert GroupNotFound();
+        return groups[groupId];
+    }
+
+    /// @dev Memulai ronde baru: nomor ronde naik 1, fase kembali ke Deposit,
+    ///      pot dan seed di-reset, lalu tenggat fase setor dihitung dari sekarang.
+    function _startRound(uint256 groupId) internal {
+        Group storage g = groups[groupId];
+        g.currentRound += 1;
+        g.phase = Phase.Deposit;
+        g.pot = 0;
+        g.seed = bytes32(0);
+        g.phaseDeadline = block.timestamp + g.depositDuration;
+        emit PhaseAdvanced(groupId, g.currentRound, Phase.Deposit, g.phaseDeadline);
+    }
+
     // Tidak ada constructor berparameter dan tidak ada receive()/fallback():
     // koin yang dikirim langsung ke alamat contract otomatis ditolak.
 }
