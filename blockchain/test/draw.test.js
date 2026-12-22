@@ -241,4 +241,100 @@ describe("ArisanChain - commit & reveal", function () {
       );
     });
   });
+
+  // ---------------- Bagian 4.6 ----------------
+
+  describe("pemenang: tidak menang dua kali, semua menang tepat sekali", function () {
+    /** Mainkan arisan sampai selesai; kembalikan daftar pemenang per ronde dan info peserta undian. */
+    async function playUntilFinished(arisan, groupId, members) {
+      const winners = [];
+      const eligibleCounts = [];
+      const expectedWinners = [];
+      for (let round = 1; round <= members.length; round++) {
+        const eligible = await arisan.getEligible(groupId);
+        eligibleCounts.push(eligible.length);
+
+        await depositAll(arisan, groupId, members);
+        const secrets = members.map(() => makeSecret());
+        for (let i = 0; i < members.length; i++) {
+          await arisan.connect(members[i]).commit(groupId, commitHash(secrets[i], members[i].address, groupId, round));
+        }
+        for (let i = 0; i < members.length; i++) {
+          await arisan.connect(members[i]).reveal(groupId, secrets[i]);
+        }
+        // Pemenang yang seharusnya, dihitung ulang di luar contract: eligible[seed % jumlah]
+        const seed = secrets.reduce((acc, s) => acc ^ k(s), 0n);
+        expectedWinners.push(eligible[Number(seed % BigInt(eligible.length))]);
+        winners.push(await arisan.getRoundWinner(groupId, round));
+      }
+      return { winners, eligibleCounts, expectedWinners };
+    }
+
+    it("arisan 3 anggota: 3 pemenang berbeda, semua tercatat menang, grup Selesai", async function () {
+      const { arisan, alice, bob, carol } = await loadFixture(deployFixture);
+      const members = [alice, bob, carol];
+      const id = await createFullGroup(arisan, members);
+      const { winners } = await playUntilFinished(arisan, id, members);
+
+      expect(new Set(winners).size).to.equal(3);
+      expect([...winners].sort()).to.deep.equal(members.map((m) => m.address).sort());
+      const st = await arisan.getMemberStatus(id, 3);
+      expect(st.won).to.deep.equal([true, true, true]);
+      expect((await arisan.getGroup(id)).status).to.equal(2n); // Finished
+    });
+
+    it("peserta undian berkurang satu setiap ronde (pemenang dikeluarkan dari undian)", async function () {
+      const { arisan, alice, bob, carol } = await loadFixture(deployFixture);
+      const members = [alice, bob, carol];
+      const id = await createFullGroup(arisan, members);
+      const { winners, eligibleCounts } = await playUntilFinished(arisan, id, members);
+      expect(eligibleCounts).to.deep.equal([3, 2, 1]);
+      // pemenang ronde sebelumnya tidak pernah muncul lagi sebagai pemenang
+      for (let i = 1; i < winners.length; i++) {
+        expect(winners.slice(0, i)).to.not.include(winners[i]);
+      }
+    });
+
+    it("pemenang dipilih tepat dengan rumus eligible[seed % jumlahPeserta] (bisa diverifikasi siapa saja)", async function () {
+      const { arisan, alice, bob, carol } = await loadFixture(deployFixture);
+      const members = [alice, bob, carol];
+      const id = await createFullGroup(arisan, members);
+      const { winners, expectedWinners } = await playUntilFinished(arisan, id, members);
+      expect(winners).to.deep.equal(expectedWinners);
+    });
+
+    it("pemenang ronde sebelumnya tetap ikut setor/commit/reveal tapi tidak menang lagi", async function () {
+      const { arisan, alice, bob, carol } = await loadFixture(deployFixture);
+      const members = [alice, bob, carol];
+      const id = await createFullGroup(arisan, members);
+      const { winners } = await playUntilFinished(arisan, id, members);
+      // pemenang ronde 1 tercatat setor, commit, dan reveal di ronde 2 dan 3
+      const idx = members.findIndex((m) => m.address === winners[0]);
+      for (const round of [2, 3]) {
+        const st = await arisan.getMemberStatus(id, round);
+        expect([st.deposited[idx], st.committed[idx], st.revealed[idx]]).to.deep.equal([true, true, true]);
+      }
+      expect(winners.filter((w) => w === winners[0]).length).to.equal(1);
+    });
+
+    it("arisan 10 anggota: setiap anggota menang tepat sekali dalam 10 ronde", async function () {
+      const { arisan, signers } = await loadFixture(deployFixture);
+      const members = signers.slice(1, 11);
+      const id = await createFullGroup(arisan, members, { maxMembers: 10 });
+      const { winners, eligibleCounts } = await playUntilFinished(arisan, id, members);
+      expect(new Set(winners).size).to.equal(10);
+      expect(eligibleCounts).to.deep.equal([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+      expect((await arisan.getGroup(id)).status).to.equal(2n);
+    });
+
+    it("diulang 5 grup dengan secret acak: tidak pernah ada pemenang ganda", async function () {
+      const { arisan, alice, bob, carol, dave } = await loadFixture(deployFixture);
+      const members = [alice, bob, carol, dave];
+      for (let n = 0; n < 5; n++) {
+        const id = await createFullGroup(arisan, members);
+        const { winners } = await playUntilFinished(arisan, id, members);
+        expect(new Set(winners).size).to.equal(4);
+      }
+    });
+  });
 });
