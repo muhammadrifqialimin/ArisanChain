@@ -140,4 +140,73 @@ describe("ArisanChain - setor iuran", function () {
       );
     });
   });
+
+  // ---------------- Bagian 4.4 ----------------
+
+  describe("setor dobel ditolak", function () {
+    it("anggota yang sudah setor di ronde ini tidak bisa setor lagi (AlreadyDeposited)", async function () {
+      const { arisan, alice, groupId } = await loadFixture(activeGroupFixture);
+      await arisan.connect(alice).deposit(groupId, { value: DEFAULTS.contribution });
+      await expect(arisan.connect(alice).deposit(groupId, { value: DEFAULTS.contribution })).to.be.revertedWithCustomError(
+        arisan,
+        "AlreadyDeposited"
+      );
+      expect((await arisan.getGroup(groupId)).pot).to.equal(DEFAULTS.contribution);
+    });
+
+    it("setor dobel tidak berlaku lintas ronde: di ronde berikutnya boleh setor lagi", async function () {
+      const { arisan, alice, members, groupId } = await loadFixture(activeGroupFixture);
+      await playRound(arisan, groupId, members);
+      await expect(arisan.connect(alice).deposit(groupId, { value: DEFAULTS.contribution }))
+        .to.emit(arisan, "Deposited")
+        .withArgs(groupId, 2n, alice.address, DEFAULTS.contribution);
+    });
+  });
+
+  describe("msg.value yang salah ditolak (WrongAmount)", function () {
+    const kasus = [
+      ["0 koin", 0n],
+      ["kurang 1 wei", DEFAULTS.contribution - 1n],
+      ["lebih 1 wei", DEFAULTS.contribution + 1n],
+      ["sebesar jaminan (salah nominal)", DEFAULTS.collateral],
+    ];
+    for (const [nama, value] of kasus) {
+      it(`menolak setoran ${nama}`, async function () {
+        const { arisan, alice, groupId } = await loadFixture(activeGroupFixture);
+        await expect(arisan.connect(alice).deposit(groupId, { value })).to.be.revertedWithCustomError(arisan, "WrongAmount");
+      });
+    }
+
+    it("setoran yang ditolak tidak mengubah saldo contract maupun status setor", async function () {
+      const { arisan, alice, groupId } = await loadFixture(activeGroupFixture);
+      const addr = await arisan.getAddress();
+      const before = await ethers.provider.getBalance(addr);
+      await expect(arisan.connect(alice).deposit(groupId, { value: DEFAULTS.contribution + 1n })).to.be.reverted;
+      expect(await ethers.provider.getBalance(addr)).to.equal(before);
+      expect((await arisan.getMemberStatus(groupId, 1)).deposited[0]).to.equal(false);
+    });
+  });
+
+  describe("saldo contract bertambah tepat", function () {
+    it("satu setoran memindahkan tepat sebesar iuran dari anggota ke contract", async function () {
+      const { arisan, alice, groupId } = await loadFixture(activeGroupFixture);
+      await expect(arisan.connect(alice).deposit(groupId, { value: DEFAULTS.contribution })).to.changeEtherBalances(
+        [alice, arisan],
+        [-DEFAULTS.contribution, DEFAULTS.contribution]
+      );
+    });
+
+    it("setelah semua setor, saldo contract = total jaminan + total iuran, dan sama dengan pot + jaminan", async function () {
+      const { arisan, members, groupId } = await loadFixture(activeGroupFixture);
+      await depositAll(arisan, groupId, members);
+      const n = BigInt(members.length);
+      const balance = await ethers.provider.getBalance(await arisan.getAddress());
+      expect(balance).to.equal(DEFAULTS.collateral * n + DEFAULTS.contribution * n);
+
+      const g = await arisan.getGroup(groupId);
+      const st = await arisan.getMemberStatus(groupId, 1);
+      const totalCollateral = st.collateral.reduce((a, b) => a + b, 0n);
+      expect(g.pot + totalCollateral).to.equal(balance);
+    });
+  });
 });
