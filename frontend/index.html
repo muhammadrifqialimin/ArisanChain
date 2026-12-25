@@ -8,10 +8,13 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="ArisanChain: arisan tanpa bandar untuk kelompokmu">
 <meta property="og:description" content="Jaminan, setoran, dan undian dijalankan smart contract. Pot langsung cair ke pemenang.">
-<meta property="og:image" content="/share.jpg">
+<meta property="og:image" content="/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#f7f9f8">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#06525c">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,13 +83,17 @@
   #angka .stat { border-top: 1px solid var(--line); padding-top: var(--s-4); display: grid; gap: var(--s-2); align-content: start; }
   /* teks isi memakai warna tinta (kontras 7:1); abu hanya untuk keterangan */
   .hero--centred .hero__lead, #keamanan .card > p { color: var(--ink); }
+  /* logo klien menggantikan mark bawaan kit: 40px sesuai panduan logo, 32px di menu HP yang tingginya 56px.
+     Di bawah 360px <picture> memakai tanda A saja supaya tombol menu tetap muat */
+  .nav__logo img { height: 40px; }
+  @media (max-width: 639px) { .nav__logo img { height: 32px; } }
   /* nama di penutup: satu baris selebar .wrap di setiap lebar layar */
   #contact .close__word { font-size: clamp(36px, 16vw, 230px); line-height: 1; }
 </style>
 </head>
 <body>
 <!-- type: software (fintech: arisan di blockchain)
-     deal: hero centred, nav nav-centre, close close-word, footer footer-columns, rhythm surface-pairs, buttons tonal, mark initial, ground sage
+     deal: hero centred, nav nav-centre, close close-word, footer footer-columns, rhythm surface-pairs, buttons tonal, mark initial (diganti logo ArisanChain), ground sage
      effect: gradient-mesh di jendela hero; card ground: painterly-landscape (grup kartu #keamanan)
      moments: counter-rolls di #angka
      palet: teal-on-paper (start.mjs deal --trade fintech), huruf funnel, radius sharp -->
@@ -94,7 +101,7 @@
 <header class="nav nav--centre">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Ke isi utama</a>
-    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">A</span>ArisanChain</a>
+    <a class="nav__logo" href="#top"><picture><source media="(max-width: 359px)" srcset="/logo/tanda-warna.svg" width="28" height="32"><img src="/logo/logo-warna.svg" width="173" height="40" alt="ArisanChain"></picture></a>
     <nav class="nav__links" aria-label="Utama">
       <div class="nav__item"><a class="nav__link" href="#grup">Aplikasi</a></div>
       <div class="nav__item"><a class="nav__link" href="#keamanan">Keamanan</a></div>
@@ -393,7 +400,7 @@
     <div class="closing__links">
       <div class="grid">
         <div class="span-4 stack-4">
-          <a class="footer__mark" href="#top">ArisanChain</a>
+          <a class="footer__mark" href="#top"><img src="/logo/logo-warna.svg" width="207" height="48" alt="ArisanChain"></a>
           <p class="footer__lede">Arisan yang aturannya ada di kode.</p>
         </div>
         <div class="span-2 footer__col"><h3>Aplikasi</h3><ul><li><a href="app.html#/groups">Daftar grup</a></li><li><a href="app.html#/groups/new">Buat grup</a></li><li><a href="app.html#/history">Riwayat</a></li></ul></div>
