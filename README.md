@@ -11,7 +11,7 @@ Tugas Mata Kuliah Blockchain, Program Studi Teknologi Informasi, Universitas Muh
 | 20230140147 | Muhammad Rifqi Alimin |
 | 20230140148 | Syandy Arda Syahnuari |
 | 20230140068 | Wahyu Agung Prasetyo |
-| 20240140057 | Ahmad Ajo Pratama |
+| 20230140057 | Ahmad Ajo Pratama |
 | 20230140215 | Junior Ahmad Faisal |
 | 20240140199 | Naufal Fazhila Zulkarnain |
 
