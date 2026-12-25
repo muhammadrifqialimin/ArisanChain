@@ -47,7 +47,9 @@ export function WalletProvider({ children }) {
 
   // Provider dibuat ulang saat akun atau jaringan berganti supaya tidak memakai data jaringan lama
   const provider = useMemo(
-    () => (ethereum && chainId ? new BrowserProvider(ethereum) : null),
+    // cacheTimeout -1: ethers biasanya memakai ulang jawaban selama 250 ms, sehingga data yang dibaca
+    // tepat setelah transaksi bisa masih versi lama
+    () => (ethereum && chainId ? new BrowserProvider(ethereum, undefined, { cacheTimeout: -1 }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ethereum, chainId, account]
   )
